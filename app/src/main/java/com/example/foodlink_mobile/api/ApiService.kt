@@ -1,0 +1,47 @@
+package com.example.foodlink_mobile.api
+
+import com.example.foodlink_mobile.data.ApiResponse
+import com.example.foodlink_mobile.data.Produk
+import com.example.foodlink_mobile.data.User
+import com.google.gson.annotations.SerializedName
+import retrofit2.Call
+import retrofit2.http.*
+
+interface ApiService {
+
+    @FormUrlEncoded
+    @POST("api/register")
+    fun register(
+        @Field("nama_lengkap") nama: String,
+        @Field("email") email: String,
+        @Field("password") pass: String,
+        @Field("password_confirmation") passConfirm: String
+    ): Call<ApiResponse>
+
+    @FormUrlEncoded
+    @POST("api/login")
+    fun login(
+        @Field("email") email: String,
+        @Field("password") pass: String
+    ): Call<ApiResponse>
+
+    @GET("api/produk")
+    fun getAllProduk(): Call<List<Produk>>
+
+    @GET("api/profile")
+    fun getProfile(
+        @Header("Authorization") token: String
+    ): Call<User>
+
+    @POST("api/transaksi/checkout")
+    fun checkout(
+        @Header("Authorization") token: String,
+        @Body items: CheckoutRequest
+    ): Call<Map<String, Any>>
+}
+
+data class CheckoutRequest(val items: List<CheckoutItem>)
+data class CheckoutItem(
+    @SerializedName("produk_id") val produkId: Int,
+    val jumlah: Int
+)
