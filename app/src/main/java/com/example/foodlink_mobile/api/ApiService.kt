@@ -31,7 +31,7 @@ interface ApiService {
     @GET("api/profile")
     fun getProfile(
         @Header("Authorization") token: String
-    ): Call<User>
+    ): Call<ApiResponse>
 
     @POST("api/transaksi/checkout")
     fun checkout(
