@@ -1,13 +1,16 @@
 package com.example.foodlink_mobile
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
+import androidx.cardview.widget.CardView
 import androidx.fragment.app.Fragment
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import androidx.viewpager2.widget.ViewPager2
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.ApiResponse
 import com.example.foodlink_mobile.utils.SessionManager
@@ -17,12 +20,16 @@ import retrofit2.Response
 
 class HomeFragment : Fragment() {
 
+    // Variabel untuk Logic Data/API
     private lateinit var sessionManager: SessionManager
     private lateinit var tvPoinValue: TextView
     private lateinit var swipeRefresh: SwipeRefreshLayout
 
-    // Optional: Jika Anda punya TextView untuk Nama di Home
-    // private lateinit var tvUserName: TextView
+    // Variabel untuk Carousel (Slider)
+    private lateinit var viewPager: ViewPager2
+    private lateinit var dot1: CardView
+    private lateinit var dot2: CardView
+    private lateinit var dot3: CardView
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -36,47 +43,76 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         // 1. Inisialisasi Session Manager
-        // requireContext() aman dipanggil di sini
         sessionManager = SessionManager(requireContext())
 
-        // 2. Hubungkan Komponen UI
+        // 2. Hubungkan Komponen UI (API & Layout Utama)
         tvPoinValue = view.findViewById(R.id.tvPoinValue)
         swipeRefresh = view.findViewById(R.id.swipeRefreshLayout)
 
-        // (Optional) Inisialisasi TextView Nama jika ada
-        // tvUserName = view.findViewById(R.id.tvUserNameHome)
+        // 3. Hubungkan Komponen UI (Carousel & Indikator)
+        viewPager = view.findViewById(R.id.carouselViewPager)
+        dot1 = view.findViewById(R.id.dot1)
+        dot2 = view.findViewById(R.id.dot2)
+        dot3 = view.findViewById(R.id.dot3)
 
-        // 3. Tampilkan Data Awal (Dari Cache HP / Session yang tersimpan saat Login)
+        val images = listOf(
+            R.drawable.banner,
+            R.drawable.banner2,
+            R.drawable.banner3
+        )
+
+        val adapter = CarouselAdapter(images)
+        viewPager.adapter = adapter
+
+        // Logic agar titik indikator berubah warna saat digeser
+        viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                super.onPageSelected(position)
+                updateIndicators(position)
+            }
+        })
+
+        // ==========================================
+        // SETUP DATA USER (POIN)
+        // ==========================================
+
+        // Tampilkan Data Awal (Dari Cache/Session)
         updateUI()
 
-        // 4. Logika Swipe to Refresh
+        // Logika Swipe to Refresh
         swipeRefresh.setOnRefreshListener {
             ambilDataTerbaruDariServer()
         }
     }
 
-    // --- FUNGSI UPDATE TAMPILAN ---
+    // --- FUNGSI UPDATE INDIKATOR CAROUSEL ---
+    private fun updateIndicators(position: Int) {
+        // Warna Aktif (Hijau) dan Tidak Aktif (Abu-abu)
+        val activeColor = Color.parseColor("#5CAB56")
+        val inactiveColor = Color.parseColor("#DDDDDD")
+
+        // Ubah warna background CardView (titik) sesuai posisi
+        dot1.setCardBackgroundColor(if (position == 0) activeColor else inactiveColor)
+        dot2.setCardBackgroundColor(if (position == 1) activeColor else inactiveColor)
+        dot3.setCardBackgroundColor(if (position == 2) activeColor else inactiveColor)
+    }
+
+    // --- FUNGSI UPDATE TAMPILAN POIN ---
     private fun updateUI() {
-        // Cek apakah fragment masih nempel (mencegah crash saat pindah tab cepat)
-        if (!isAdded) return
+        if (!isAdded) return // Cegah crash
 
         if (sessionManager.isLogin()) {
             val formattedPoin = sessionManager.getFormattedPoin()
-            tvPoinValue.text = "$formattedPoin"
-
-            // (Optional) Update nama
-            // tvUserName.text = "Halo, ${sessionManager.getNama()}"
+            tvPoinValue.text = formattedPoin
         } else {
             tvPoinValue.text = "0"
         }
     }
 
     // --- FUNGSI AMBIL DATA BARU (API) ---
-    // --- FUNGSI AMBIL DATA BARU (API) ---
     private fun ambilDataTerbaruDariServer() {
         val currentToken = sessionManager.getToken()
 
-        // Jika token null/kosong, jangan panggil API
         if (currentToken.isNullOrEmpty()) {
             swipeRefresh.isRefreshing = false
             return
@@ -91,48 +127,36 @@ class HomeFragment : Fragment() {
                 if (response.isSuccessful) {
                     val apiResponse = response.body()
 
-                    // TAMBAHKAN BLOK TRY-CATCH UNTUK MENCEGAH FORCE CLOSE
                     try {
                         if (apiResponse != null) {
-
-                            // 1. Cek apakah objek User ada?
-                            // Kadang server kirim { "message": "success", "user": null }
                             if (apiResponse.user == null) {
                                 Toast.makeText(context, "Data user kosong dari server", Toast.LENGTH_SHORT).show()
                                 return
                             }
 
-                            // 2. Logika Token Aman
-                            // Jika apiResponse.token NULL, pakai currentToken.
-                            // Jika currentToken juga NULL (mustahil sih), pakai string kosong "".
+                            // Logika simpan token (gunakan token lama jika baru null)
                             val tokenToSave = apiResponse.token ?: currentToken ?: ""
 
-                            // 3. Simpan Session
-                            // Pastikan tidak ada field user yang null
+                            // Simpan ke Session
                             sessionManager.saveSession(
                                 token = tokenToSave,
-                                nama = apiResponse.user.namaLengkap ?: "Pengguna", // Cegah null pada nama
-                                email = apiResponse.user.email ?: "-", // Cegah null pada email
-                                poin = apiResponse.user.poin // Int tidak mungkin null jika primitif, tapi hati-hati jika Integer
+                                nama = apiResponse.user.namaLengkap ?: "Pengguna",
+                                email = apiResponse.user.email ?: "-",
+                                poin = apiResponse.user.poin
                             )
 
                             updateUI()
                             Toast.makeText(context, "Saldo Poin Diperbarui!", Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(context, "Response Body Kosong", Toast.LENGTH_SHORT).show()
                         }
                     } catch (e: Exception) {
-                        // JIKA MASIH ERROR, APLIKASI TIDAK AKAN KELUAR, TAPI MUNCUL PESAN INI:
                         e.printStackTrace()
                         Toast.makeText(context, "Gagal memproses data: ${e.message}", Toast.LENGTH_LONG).show()
                     }
 
                 } else {
-                    // Handle jika Token Expired (401)
                     if (response.code() == 401) {
                         sessionManager.logout()
                         Toast.makeText(context, "Sesi habis, silakan login ulang", Toast.LENGTH_SHORT).show()
-                        // Opsional: Intent ke LoginActivity
                     } else {
                         Toast.makeText(context, "Gagal memuat: ${response.code()}", Toast.LENGTH_SHORT).show()
                     }
