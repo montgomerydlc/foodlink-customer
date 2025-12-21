@@ -1,6 +1,7 @@
 package com.example.foodlink_mobile.api
 
 import com.example.foodlink_mobile.data.ApiResponse
+import com.example.foodlink_mobile.data.Mitra
 import com.example.foodlink_mobile.data.Produk
 import com.example.foodlink_mobile.data.User
 import com.google.gson.annotations.SerializedName
@@ -25,6 +26,11 @@ interface ApiService {
         @Field("password") pass: String
     ): Call<ApiResponse>
 
+    @GET("api/mitra") // Pastikan di Laravel route-nya: Route::get('/mitra', ...)
+    fun getMitra(
+        @Header("Authorization") token: String
+    ): Call<List<Mitra>>
+
     @GET("api/produk")
     fun getAllProduk(): Call<List<Produk>>
 
@@ -32,6 +38,12 @@ interface ApiService {
     fun getProfile(
         @Header("Authorization") token: String
     ): Call<ApiResponse>
+
+    @GET("api/mitra/{id}/produk")
+    fun getProdukByMitra(
+        @Header("Authorization") token: String,
+        @Path("id") mitraId: Int
+    ): Call<List<Produk>>
 
     @POST("api/transaksi/checkout")
     fun checkout(

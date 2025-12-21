@@ -1,13 +1,14 @@
-package com.example.foodlink_mobile
+package com.example.foodlink_mobile.adapter
 
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.example.foodlink_mobile.R
 
-class CarouselAdapter(private val imageList: List<Int>) :
+class CarouselAdapter(private val images: List<Any>) :
     RecyclerView.Adapter<CarouselAdapter.CarouselViewHolder>() {
 
     class CarouselViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -21,10 +22,12 @@ class CarouselAdapter(private val imageList: List<Int>) :
     }
 
     override fun onBindViewHolder(holder: CarouselViewHolder, position: Int) {
-        holder.imageView.setImageResource(imageList[position])
+        // Load gambar (bisa URL string atau Drawable ID)
+        Glide.with(holder.itemView.context)
+            .load(images[position])
+            .centerCrop()
+            .into(holder.imageView)
     }
 
-    override fun getItemCount(): Int {
-        return imageList.size
-    }
+    override fun getItemCount(): Int = images.size
 }

@@ -17,7 +17,13 @@
         android:theme="@style/Theme.FoodLink_Mobile"
         tools:targetApi="31">
         <activity
-            android:name=".MainActivity"
+            android:name=".ui.PaymentActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.ShopDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ShopListActivity"
             android:exported="false" />
         <activity
             android:name=".DashboardActivity"
@@ -36,9 +42,6 @@
             android:exported="false" />
         <activity
             android:name=".RegisterActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ProdukActivity"
             android:exported="false" />
     </application>
 

@@ -1,10 +1,12 @@
 package com.example.foodlink_mobile
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.cardview.widget.CardView
@@ -17,6 +19,8 @@ import com.example.foodlink_mobile.utils.SessionManager
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
+import kotlin.jvm.java
+import com.example.foodlink_mobile.adapter.CarouselAdapter
 
 class HomeFragment : Fragment() {
 
@@ -31,6 +35,8 @@ class HomeFragment : Fragment() {
     private lateinit var dot2: CardView
     private lateinit var dot3: CardView
 
+    private lateinit var btnMenuToko: LinearLayout
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
@@ -41,6 +47,8 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+
 
         // 1. Inisialisasi Session Manager
         sessionManager = SessionManager(requireContext())
@@ -72,11 +80,13 @@ class HomeFragment : Fragment() {
             }
         })
 
-        // ==========================================
-        // SETUP DATA USER (POIN)
-        // ==========================================
+        btnMenuToko = view.findViewById(R.id.btnMenuToko)
 
-        // Tampilkan Data Awal (Dari Cache/Session)
+        btnMenuToko.setOnClickListener {
+            val intent = Intent(requireContext(), ShopListActivity::class.java)
+            startActivity(intent)
+        }
+
         updateUI()
 
         // Logika Swipe to Refresh
