@@ -17,6 +17,12 @@
         android:theme="@style/Theme.FoodLink_Mobile"
         tools:targetApi="31">
         <activity
+            android:name=".DetailTransaksiActivity"
+            android:exported="false" />
+        <activity
+            android:name=".SuccessActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.PaymentActivity"
             android:exported="false" />
         <activity

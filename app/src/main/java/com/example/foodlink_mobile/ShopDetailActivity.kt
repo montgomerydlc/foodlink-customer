@@ -10,7 +10,7 @@ import com.example.foodlink_mobile.adapter.ProdukAdapter
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.Produk
 import com.example.foodlink_mobile.databinding.ActivityShopDetailBinding
-import com.example.foodlink_mobile.utils.SessionManager // <--- 1. PENTING: Import SessionManager
+import com.example.foodlink_mobile.utils.SessionManager
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -22,13 +22,13 @@ class ShopDetailActivity : AppCompatActivity() {
     // Setup ViewBinding
     private lateinit var binding: ActivityShopDetailBinding
 
-    // Variabel untuk menyimpan data keranjang sementara
-    private val cartList = mutableListOf<Produk>()
+    // --- PERUBAHAN 1: Ganti List biasa dengan Map untuk Logic Counter ---
+    // cartMap menyimpan Objek Produk berdasarkan ID
+    private val cartMap = mutableMapOf<Int, Produk>()
+    // qtyMap menyimpan Jumlah Pesanan berdasarkan ID
+    private val qtyMap = mutableMapOf<Int, Int>()
 
-    // Variabel ID Mitra
     private var mitraId: Int = 0
-
-    // 2. Tambahkan variabel SessionManager
     private lateinit var sessionManager: SessionManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,51 +36,44 @@ class ShopDetailActivity : AppCompatActivity() {
         binding = ActivityShopDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // 3. Inisialisasi SessionManager
+        // Inisialisasi SessionManager
         sessionManager = SessionManager(this)
 
-        // --- A. AMBIL DATA DARI INTENT ---
+        // Ambil Data Intent
         mitraId = intent.getIntExtra("MITRA_ID", 0)
         val mitraName = intent.getStringExtra("MITRA_NAME") ?: "Detail Toko"
 
-        // Set UI Header
+        // Setup Header
         binding.tvNamaToko.text = mitraName
         binding.btnBack.setOnClickListener { finish() }
 
-        // --- B. SETUP RECYCLERVIEW ---
-        binding.rvProduk.layoutManager = GridLayoutManager(this, 2)
+        // Setup RecyclerView
+        binding.rvProduk.layoutManager = GridLayoutManager(this, 1) // Saran: Gunakan 1 kolom agar tombol +/- muat
 
-        // --- C. PANGGIL API (Hanya jika ID valid) ---
+        // Panggil API
         if (mitraId != 0) {
             loadProducts()
         } else {
-            Toast.makeText(this, "ID Toko tidak ditemukan", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "ID Toko tidak valid", Toast.LENGTH_SHORT).show()
         }
 
-        // --- D. KLIK TOMBOL KERANJANG (Checkout) ---
+        // --- PERUBAHAN 2: Klik Tombol Keranjang (Kirim Data Map ke Payment) ---
         binding.layoutCartBar.setOnClickListener {
-            val intent = Intent(this, PaymentActivity::class.java)
-            intent.putParcelableArrayListExtra("DATA_KERANJANG", ArrayList(cartList))
-            startActivity(intent)
+            goToPayment()
         }
     }
 
     private fun loadProducts() {
-        // 4. AMBIL TOKEN DARI SESSION
         val token = sessionManager.getToken()
 
-        // Cek Token
         if (token == null) {
             Toast.makeText(this, "Sesi habis, silakan login kembali", Toast.LENGTH_SHORT).show()
-            // Opsional: Redirect ke LoginActivity
             return
         }
 
-        // Tampilkan Loading (Jika ada ProgressBar di XML)
+        // Tampilkan Loading (opsional, jika ada progress bar)
         // binding.progressBar.visibility = View.VISIBLE
 
-        // 5. PANGGIL API DENGAN TOKEN
-        // Pastikan di ApiService fun getProdukByMitra menerima 2 parameter: (@Header token, @Path id)
         ApiClient.instance.getProdukByMitra("Bearer $token", mitraId).enqueue(object : Callback<List<Produk>> {
             override fun onResponse(call: Call<List<Produk>>, response: Response<List<Produk>>) {
                 // binding.progressBar.visibility = View.GONE
@@ -92,14 +85,14 @@ class ShopDetailActivity : AppCompatActivity() {
                         Toast.makeText(this@ShopDetailActivity, "Toko ini belum memiliki produk", Toast.LENGTH_SHORT).show()
                     }
 
-                    // Pasang Adapter
-                    val adapter = ProdukAdapter(listProduk) { produkTerpilih ->
-                        addToCart(produkTerpilih)
+                    // --- PERUBAHAN 3: Pasang Adapter dengan Logic Qty ---
+                    // Callback menerima (produk, jumlahBaru)
+                    val adapter = ProdukAdapter(listProduk) { produk, jumlahBaru ->
+                        updateCart(produk, jumlahBaru)
                     }
                     binding.rvProduk.adapter = adapter
                 } else {
-                    // Jika error 401 muncul disini, berarti token expired/salah
-                    Toast.makeText(this@ShopDetailActivity, "Gagal memuat: ${response.code()} ${response.message()}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@ShopDetailActivity, "Gagal memuat: ${response.code()}", Toast.LENGTH_SHORT).show()
                 }
             }
 
@@ -110,31 +103,84 @@ class ShopDetailActivity : AppCompatActivity() {
         })
     }
 
-    // --- LOGIKA KERANJANG (TIDAK BERUBAH) ---
+    // --- PERUBAHAN 4: Logic Update Keranjang (Realtime) ---
+    private fun updateCart(produk: Produk, jumlah: Int) {
+        val id = produk.produkId // Pastikan ID berupa Int
 
-    private fun addToCart(produk: Produk) {
-        cartList.add(produk)
-        Toast.makeText(this, "${produk.namaProduk} ditambahkan (+)", Toast.LENGTH_SHORT).show()
+        if (jumlah > 0) {
+            // Jika jumlah > 0, simpan/update ke Map
+            cartMap[id] = produk
+            qtyMap[id] = jumlah
+        } else {
+            // Jika jumlah 0, hapus dari keranjang
+            cartMap.remove(id)
+            qtyMap.remove(id)
+        }
+
+        // Update Tampilan Bawah
         updateCartUI()
     }
 
     private fun updateCartUI() {
-        if (cartList.isNotEmpty()) {
+        if (cartMap.isNotEmpty()) {
             binding.layoutCartBar.visibility = View.VISIBLE
-            binding.tvTotalItem.text = "${cartList.size} Item"
 
-            val totalHarga = cartList.sumOf { it.hargaPoin }
+            // Hitung Total Item (Sum semua value di qtyMap)
+            val totalItem = qtyMap.values.sum()
+            binding.tvTotalItem.text = "$totalItem Item"
+
+            // Hitung Total Harga
+            var totalHarga = 0
+            // Loop setiap item di keranjang
+            cartMap.keys.forEach { id ->
+                val harga = cartMap[id]?.hargaPoin ?: 0
+                val qty = qtyMap[id] ?: 0
+                totalHarga += (harga * qty)
+            }
             binding.tvTotalPrice.text = formatRupiah(totalHarga)
 
-            val namaBarang = cartList.map { it.namaProduk }.distinct().joinToString(", ")
-            binding.tvDetailItem.text = if (namaBarang.length > 30) {
-                namaBarang.take(30) + "..."
+            // Update Text Detail (Nama Barang)
+            val namaBarang = cartMap.values.joinToString(", ") { it.namaProduk }
+            binding.tvDetailItem.text = if (namaBarang.length > 35) {
+                namaBarang.take(35) + "..."
             } else {
                 namaBarang
             }
+
         } else {
+            // Sembunyikan jika kosong
             binding.layoutCartBar.visibility = View.GONE
         }
+    }
+
+    private fun goToPayment() {
+        val intent = Intent(this, PaymentActivity::class.java)
+
+        // Kita perlu mengubah Map ke List agar bisa dikirim via Intent
+        // 1. List Produk (Objek)
+        val produkList = ArrayList(cartMap.values)
+
+        // 2. List Quantity (Urutannya harus sama dengan produkList)
+        // Kita ambil qty berdasarkan ID dari produkList agar sinkron
+        val qtyList = ArrayList<Int>()
+        for (produk in produkList) {
+            val q = qtyMap[produk.produkId] ?: 0
+            qtyList.add(q)
+        }
+
+        // Hitung total harga final untuk dikirim
+        var totalHarga = 0
+        cartMap.keys.forEach { id ->
+            val harga = cartMap[id]?.hargaPoin ?: 0
+            val qty = qtyMap[id] ?: 0
+            totalHarga += (harga * qty)
+        }
+
+        intent.putParcelableArrayListExtra("LIST_PRODUK", produkList)
+        intent.putIntegerArrayListExtra("LIST_QTY", qtyList)
+        intent.putExtra("TOTAL_HARGA", totalHarga)
+
+        startActivity(intent)
     }
 
     private fun formatRupiah(number: Int): String {
