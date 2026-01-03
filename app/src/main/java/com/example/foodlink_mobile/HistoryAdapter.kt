@@ -15,7 +15,7 @@ class HistoryAdapter(
     private val listTransaksi: List<Transaksi>
 ) : RecyclerView.Adapter<HistoryAdapter.ViewHolder>() {
 
-    // ViewHolder menggunakan ViewBinding
+    // Menggunakan ViewBinding
     inner class ViewHolder(val binding: ItemHistoryBinding) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -25,43 +25,81 @@ class HistoryAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val data = listTransaksi[position]
-
-        // 1. Ambil Context dari itemView agar bisa pindah Activity
         val context = holder.itemView.context
 
-        // 2. Akses tombol melalui 'holder.binding' (bukan holder.btnDetail)
-        // Pastikan ID di XML item_history.xml adalah @+id/btnDetail
+        // 1. PERBAIKAN UTAMA DI SINI
         holder.binding.btnHistory.setOnClickListener {
             val intent = Intent(context, DetailTransaksiActivity::class.java)
-            // Kirim Kode Unik (misal: TRX-A1B2)
-            intent.putExtra("KODE_TRX", data.kodeTransaksi)
+
+            // SAYA UBAH KUNCI "KODE_TRX" MENJADI "KODE_TRANSAKSI"
+            // Agar cocok dengan DetailTransaksiActivity
+            intent.putExtra("KODE_TRANSAKSI", data.kodeTransaksi)
+
             context.startActivity(intent)
         }
 
-        // Binding Data Tampilan
-        holder.binding.tvNamaToko.text = data.namaToko ?: "Toko FoodLink"
+        // 2. Set Data Teks
+        holder.binding.tvNamaToko.text = data.namaToko ?: "FoodLink Merchant"
         holder.binding.tvTanggal.text = data.tanggal
         holder.binding.tvTotalHarga.text = formatRupiah(data.totalHarga)
-        holder.binding.tvMenuSingkat.text = data.detailSingkat ?: "Detail pesanan..."
 
-        // Logika Status & Warna
-        val statusUpper = data.status.uppercase()
-        holder.binding.tvStatus.text = statusUpper
+        // Menangani detail singkat
+        holder.binding.tvMenuSingkat.text = if (data.detailSingkat.isNullOrEmpty()) "Klik detail..." else data.detailSingkat
 
-        when (statusUpper) {
-            "SUKSES", "PAID", "SELESAI", "SIAP DIAMBIL" -> {
-                holder.binding.tvStatus.setTextColor(Color.parseColor("#4CAF50")) // Hijau
-                holder.binding.tvStatus.setBackgroundColor(Color.parseColor("#E8F5E9"))
+        // 3. LOGIKA STATUS
+        val rawStatus = data.status.uppercase()
+
+        var textDisplay = ""
+        var colorText = 0
+        var colorBg = 0
+
+        when (rawStatus) {
+            // KASUS 1: User Baru Pesan / Belum Bayar
+            "PENDING", "UNPAID", "BELUM BAYAR" -> {
+                textDisplay = "BELUM DIBAYAR"
+                colorText = Color.parseColor("#F57C00") // Oranye Tua
+                colorBg = Color.parseColor("#FFE0B2")   // Oranye Muda
             }
-            "GAGAL", "BATAL" -> {
-                holder.binding.tvStatus.setTextColor(Color.parseColor("#F44336")) // Merah
-                holder.binding.tvStatus.setBackgroundColor(Color.parseColor("#FFEBEE"))
+
+            // KASUS 2: User SUDAH BAYAR, tapi Mitra BELUM Setujui (Sesuai request Anda)
+            // Biasanya Backend mengirim status "PAID" saat pembayaran masuk
+            "PAID", "MENUNGGU" -> {
+                textDisplay = "MENUNGGU KONFIRMASI" // <-- Ini perubahannya
+                colorText = Color.parseColor("#FBC02D") // Kuning Gelap
+                colorBg = Color.parseColor("#FFF9C4")   // Kuning Muda
             }
-            else -> { // PENDING
-                holder.binding.tvStatus.setTextColor(Color.parseColor("#FF9800")) // Orange
-                holder.binding.tvStatus.setBackgroundColor(Color.parseColor("#FFF3E0"))
+
+            // KASUS 3: Mitra sudah klik "Terima" / Sedang Masak
+            "DIPROSES", "PROSES", "DIKEMAS", "ON_PROCESS" -> {
+                textDisplay = "DIPROSES"
+                colorText = Color.parseColor("#1976D2") // Biru
+                colorBg = Color.parseColor("#BBDEFB")   // Biru Muda
+            }
+
+            // KASUS 4: Transaksi Benar-benar Selesai
+            "SUKSES", "SELESAI", "FINISHED", "COMPLETED" -> {
+                textDisplay = "LUNAS"
+                colorText = Color.parseColor("#388E3C") // Hijau
+                colorBg = Color.parseColor("#C8E6C9")   // Hijau Muda
+            }
+
+            // KASUS 5: Dibatalkan (Oleh Mitra atau User)
+            "GAGAL", "BATAL", "CANCELED", "DIBATALKAN" -> {
+                textDisplay = "DIBATALKAN"
+                colorText = Color.parseColor("#D32F2F") // Merah
+                colorBg = Color.parseColor("#FFCDD2")   // Merah Muda
+            }
+
+            else -> {
+                textDisplay = rawStatus
+                colorText = Color.DKGRAY
+                colorBg = Color.LTGRAY
             }
         }
+
+        holder.binding.tvStatusMain.text = textDisplay
+        holder.binding.tvStatusMain.setTextColor(colorText)
+        holder.binding.tvStatusMain.setBackgroundColor(colorBg)
     }
 
     override fun getItemCount() = listTransaksi.size
@@ -69,7 +107,6 @@ class HistoryAdapter(
     private fun formatRupiah(number: Int): String {
         val localeID = Locale("in", "ID")
         val format = NumberFormat.getCurrencyInstance(localeID)
-        // Menghapus spasi ganda jika ada dan memastikan format rapi
         return format.format(number).replace("Rp", "Rp ")
     }
 }

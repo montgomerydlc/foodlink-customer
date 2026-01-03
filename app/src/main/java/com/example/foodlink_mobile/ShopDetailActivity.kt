@@ -48,7 +48,7 @@ class ShopDetailActivity : AppCompatActivity() {
         binding.btnBack.setOnClickListener { finish() }
 
         // Setup RecyclerView
-        binding.rvProduk.layoutManager = GridLayoutManager(this, 1) // Saran: Gunakan 1 kolom agar tombol +/- muat
+        binding.rvProduk.layoutManager = GridLayoutManager(this, 2) // Saran: Gunakan 1 kolom agar tombol +/- muat
 
         // Panggil API
         if (mitraId != 0) {
@@ -133,7 +133,7 @@ class ShopDetailActivity : AppCompatActivity() {
             var totalHarga = 0
             // Loop setiap item di keranjang
             cartMap.keys.forEach { id ->
-                val harga = cartMap[id]?.hargaPoin ?: 0
+                val harga = cartMap[id]?.hargaDiskon ?: 0
                 val qty = qtyMap[id] ?: 0
                 totalHarga += (harga * qty)
             }
@@ -171,7 +171,7 @@ class ShopDetailActivity : AppCompatActivity() {
         // Hitung total harga final untuk dikirim
         var totalHarga = 0
         cartMap.keys.forEach { id ->
-            val harga = cartMap[id]?.hargaPoin ?: 0
+            val harga = cartMap[id]?.hargaDiskon ?: 0
             val qty = qtyMap[id] ?: 0
             totalHarga += (harga * qty)
         }

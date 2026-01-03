@@ -21,6 +21,7 @@ import retrofit2.Callback
 import retrofit2.Response
 import kotlin.jvm.java
 import com.example.foodlink_mobile.adapter.CarouselAdapter
+import com.example.foodlink_mobile.ui.flashsale.FlashSaleActivity
 
 class HomeFragment : Fragment() {
 
@@ -84,6 +85,20 @@ class HomeFragment : Fragment() {
 
         btnMenuToko.setOnClickListener {
             val intent = Intent(requireContext(), ShopListActivity::class.java)
+            startActivity(intent)
+        }
+
+        val btnFlashsale = view.findViewById<LinearLayout>(R.id.btnMenuFlashsale)
+
+        btnFlashsale.setOnClickListener {
+            val intent = Intent(activity, FlashSaleActivity::class.java)
+            startActivity(intent)
+        }
+
+        val btnDonate = view.findViewById<LinearLayout>(R.id.btnMenuGratis)
+
+        btnDonate.setOnClickListener {
+            val intent = Intent(activity, DonationProductActivity::class.java)
             startActivity(intent)
         }
 

@@ -1,12 +1,11 @@
 package com.example.foodlink_mobile.api
 
-import com.example.foodlink.data.DetailTransaksiResponse
-import com.example.foodlink.data.DetailWrapper
 import com.example.foodlink_mobile.data.ApiResponse
 import com.example.foodlink_mobile.data.Mitra
 import com.example.foodlink_mobile.data.Produk
 import com.example.foodlink_mobile.data.Transaksi
 import com.example.foodlink_mobile.data.User
+import com.example.foodlink_mobile.model.DetailTransaksiResponse
 import com.google.gson.annotations.SerializedName
 import retrofit2.Call
 import retrofit2.http.*
@@ -57,11 +56,17 @@ interface ApiService {
     @GET("api/transaksi/history")
     fun getHistory(@Header("Authorization") token: String): Call<List<Transaksi>>
 
-    @GET("api/transaksi/{kode}") // Sesuai route Laravel
+    @GET("api/transaksi/{kode_transaksi}")
     fun getDetailTransaksi(
         @Header("Authorization") token: String,
-        @Path("kode") kodeTransaksi: String
-    ): Call<DetailWrapper>
+        @Path("kode_transaksi") kode: String
+    ): Call<DetailTransaksiResponse>
+
+    @GET("api/produk/flashsale")
+    fun getFlashSaleProduk(): Call<List<Produk>>
+
+    @GET("api/produk/donasi")
+    fun getDonationData(): Call<List<Produk>>
 }
 
 data class CheckoutRequest(val items: List<CheckoutItem>)

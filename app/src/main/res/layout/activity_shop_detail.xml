@@ -20,7 +20,9 @@
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:src="@drawable/ic_launcher_foreground"
-            app:tint="@color/white"/> <TextView
+            app:tint="@color/white"/>
+
+        <TextView
         android:id="@+id/tvNamaToko"
         android:layout_width="0dp"
         android:layout_weight="1"

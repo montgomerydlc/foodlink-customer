@@ -31,11 +31,13 @@
         android:id="@+id/rvHistory"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:paddingTop="8dp"
         android:clipToPadding="false"
-        app:layout_constraintTop_toBottomOf="@id/headerContainer"
+        android:paddingTop="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        tools:listitem="@layout/item_history"/>
+        app:layout_constraintTop_toBottomOf="@id/headerContainer"
+        app:layout_constraintVertical_bias="0.0"
+        tools:layout_editor_absoluteX="50dp"
+        tools:listitem="@layout/item_history" />
 
     <TextView
         android:id="@+id/tvEmpty"

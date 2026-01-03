@@ -31,13 +31,13 @@ class CartAdapter(
         val qty = listQty[position] // Ambil jumlah barang sesuai posisi
 
         // Hitung Subtotal per item
-        val subtotal = item.hargaPoin * qty
+        val subtotal = item.hargaDiskon * qty
 
         // 1. Set Nama
         holder.binding.tvItemName.text = item.namaProduk
 
         // 2. Set Harga & Jumlah (Contoh: "Rp 15.000 x 2")
-        holder.binding.tvItemPrice.text = "${formatRupiah(item.hargaPoin)} x $qty"
+        holder.binding.tvItemPrice.text = "${formatRupiah(item.hargaDiskon)} x $qty"
 
         // 3. (Opsional) Jika di XML ada TextView untuk subtotal, aktifkan baris ini:
         // holder.binding.tvSubtotal.text = formatRupiah(subtotal)

@@ -38,7 +38,8 @@ class ProdukAdapter(
         val stokTersedia = data.stok ?: 0
 
         holder.binding.tvNamaProduk.text = data.namaProduk
-        holder.binding.tvHargaProduk.text = formatRupiah(data.hargaPoin)
+        holder.binding.tvDeskripsiProduk.text = data.deskripsi
+        holder.binding.tvHargaProduk.text = formatRupiah(data.hargaDiskon)
         holder.binding.tvStok.text = "Stok: $stokTersedia"
 
         // Gambar

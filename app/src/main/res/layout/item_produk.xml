@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="8dp"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="4dp">
+    android:layout_margin="6dp"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="3dp"
+    app:cardBackgroundColor="@android:color/white">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,99 +18,130 @@
         <ImageView
             android:id="@+id/imgProduk"
             android:layout_width="match_parent"
-            android:layout_height="140dp"
+            android:layout_height="150dp"
             android:scaleType="centerCrop"
             android:src="@android:drawable/ic_menu_gallery"
-            android:background="#EEEEEE" />
+            android:background="#F5F5F5" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="12dp"
-            android:paddingTop="8dp">
+            android:paddingTop="10dp">
 
             <TextView
                 android:id="@+id/tvNamaProduk"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Nama Makanan"
+                tools:text="Ayam Bakar Madu"
                 android:textStyle="bold"
-                android:textSize="14sp"
-                android:maxLines="2"
+                android:textSize="15sp"
+                android:maxLines="1"
                 android:ellipsize="end"
-                android:textColor="#000000"/>
+                android:fontFamily="sans-serif-medium"
+                android:textColor="#212121"/>
+
+            <TextView
+                android:id="@+id/tvDeskripsiProduk"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                tools:text="Ayam bakar dengan olesan madu spesial + lalapan."
+                android:textSize="12sp"
+                android:maxLines="2"
+                android:minLines="2"
+                android:ellipsize="end"
+                android:textColor="#757575"/>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginTop="4dp">
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical">
 
                 <TextView
                     android:id="@+id/tvHargaProduk"
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="Rp 15.000"
+                    tools:text="Rp 15.000"
+                    android:textSize="14sp"
                     android:textColor="#4CAF50"
+                    android:fontFamily="sans-serif-black"
                     android:textStyle="bold"/>
 
                 <TextView
                     android:id="@+id/tvStok"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Stok: 10"
-                    android:textSize="12sp"
-                    android:textColor="#757575"/>
+                    tools:text="Stok: 10"
+                    android:textSize="10sp"
+                    android:background="#F0F0F0"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="2dp"
+                    android:textColor="#616161"/>
             </LinearLayout>
 
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp">
+                android:layout_marginTop="12dp">
 
                 <Button
                     android:id="@+id/btnTambah"
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
+                    android:layout_height="36dp"
                     android:text="+ Tambah"
                     android:textSize="12sp"
-                    android:backgroundTint="#4CAF50"
+                    android:textStyle="bold"
+                    android:background="@drawable/bg_button_rounded"
+                    app:backgroundTint="#4CAF50"
                     android:textColor="#FFFFFF"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:textAllCaps="false"/>
 
                 <LinearLayout
                     android:id="@+id/layoutQty"
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
+                    android:layout_height="36dp"
                     android:orientation="horizontal"
                     android:gravity="center"
+                    android:background="@drawable/bg_qty_border"
                     android:visibility="gone">
+
                     <ImageButton
                         android:id="@+id/btnMinus"
-                        android:layout_width="40dp"
+                        android:layout_width="36dp"
                         android:layout_height="match_parent"
-                        android:background="?attr/selectableItemBackground"
+                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:src="@drawable/icons8_remove_50"
-                        app:tint="#4CAF50"/>
+                        android:padding="8dp"
+                        app:tint="#4CAF50"
+                        android:scaleType="fitCenter"/>
+
                     <TextView
                         android:id="@+id/tvQty"
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="1"
+                        tools:text="1"
                         android:gravity="center"
                         android:textStyle="bold"
+                        android:textColor="#212121"
                         android:textSize="16sp"/>
 
                     <ImageButton
                         android:id="@+id/btnPlus"
-                        android:layout_width="40dp"
+                        android:layout_width="36dp"
                         android:layout_height="match_parent"
-                        android:background="?attr/selectableItemBackground"
+                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:src="@drawable/icons8_add_50"
-                        app:tint="#4CAF50"/>
+                        android:padding="8dp"
+                        app:tint="#4CAF50"
+                        android:scaleType="fitCenter"/>
                 </LinearLayout>
 
             </FrameLayout>
