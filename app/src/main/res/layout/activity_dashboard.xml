@@ -43,7 +43,7 @@
                 android:id="@+id/ivNavHome"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:src="@drawable/ic_launcher_foreground"
+                android:src="@drawable/icons8_home_72"
                 app:tint="#5CAB56"
                 tools:ignore="ContentDescription" />
             <TextView
@@ -69,9 +69,9 @@
             android:background="?attr/selectableItemBackground">
             <ImageView
                 android:id="@+id/ivNavHistory"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@drawable/ic_launcher_foreground"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:src="@drawable/icons8_history_72"
                 app:tint="#9E9E9E"
                 tools:ignore="ContentDescription" />
             <TextView
@@ -98,7 +98,7 @@
                 android:id="@+id/ivNavProfile"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
-                android:src="@drawable/ic_launcher_foreground"
+                android:src="@drawable/icons8_profile_72"
                 app:tint="#9E9E9E"
                 tools:ignore="ContentDescription" />
             <TextView
