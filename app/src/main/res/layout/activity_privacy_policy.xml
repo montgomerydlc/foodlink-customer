@@ -22,6 +22,7 @@
                 android:id="@+id/btnBack"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
+                android:backgroundTint="@color/white"
                 android:layout_centerVertical="true"
                 app:cardCornerRadius="18dp"
                 app:cardElevation="2dp"
@@ -32,8 +33,8 @@
                     android:layout_height="24dp"
                     android:layout_gravity="center"
                     android:src="@android:drawable/ic_menu_revert"
-                    app:tint="@color/brand_green"
-                    android:tint="#5CAB56"/>
+                    app:tint="#5CAB56"/>
+
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
