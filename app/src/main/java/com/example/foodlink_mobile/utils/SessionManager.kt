@@ -14,20 +14,25 @@ class SessionManager(context: Context) {
         const val KEY_EMAIL = "email"
         const val KEY_POIN = "poin_reward"
         const val KEY_IS_LOGIN = "is_login"
+        // Key baru ditambahkan di sini
+        const val KEY_GENDER = "jenis_kelamin"
+        const val KEY_PHONE = "nomor_telepon"
     }
 
-    // 1. Simpan Session (Saat Login Berhasil)
-    fun saveSession(token: String, nama: String, email: String, poin: Int) {
+    // 1. Simpan Session (DIPERBARUI untuk mendukung gender dan telepon)
+    fun saveSession(token: String, nama: String, email: String, poin: Int, gender: String = "-", phone: String = "-") {
         val editor = prefs.edit()
         editor.putString(KEY_TOKEN, token)
         editor.putString(KEY_NAMA, nama)
         editor.putString(KEY_EMAIL, email)
         editor.putInt(KEY_POIN, poin)
-        editor.putBoolean(KEY_IS_LOGIN, true) // Menandakan user sudah login
+        editor.putString(KEY_GENDER, gender)
+        editor.putString(KEY_PHONE, phone)
+        editor.putBoolean(KEY_IS_LOGIN, true)
         editor.apply()
     }
 
-    // 2. Cek Status Login (INI YANG ERROR SEBELUMNYA)
+    // 2. Cek Status Login
     fun isLogin(): Boolean {
         return prefs.getBoolean(KEY_IS_LOGIN, false)
     }
@@ -58,7 +63,30 @@ class SessionManager(context: Context) {
         return NumberFormat.getNumberInstance(Locale("id", "ID")).format(poin)
     }
 
-    // 8. Logout (Hapus Semua Data)
+    // --- FUNGSI BARU YANG DITAMBAHKAN ---
+
+    // 8. Ambil Jenis Kelamin
+    fun getGender(): String {
+        return prefs.getString(KEY_GENDER, "-") ?: "-"
+    }
+
+    // 9. Ambil Nomor Telepon
+    fun getPhone(): String {
+        return prefs.getString(KEY_PHONE, "-") ?: "-"
+    }
+
+    // 10. Update Spesifik Data (Opsional jika ingin update parsial)
+    fun updateProfile(nama: String, gender: String, phone: String) {
+        val editor = prefs.edit()
+        editor.putString(KEY_NAMA, nama)
+        editor.putString(KEY_GENDER, gender)
+        editor.putString(KEY_PHONE, phone)
+        editor.apply()
+    }
+
+    // --- AKHIR FUNGSI BARU ---
+
+    // 11. Logout (Hapus Semua Data)
     fun logout() {
         val editor = prefs.edit()
         editor.clear()

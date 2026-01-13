@@ -15,7 +15,7 @@
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="70dp"
-            android:background="@color/green_foodlink"
+            android:background="@color/white"
             android:paddingHorizontal="16dp">
 
             <com.google.android.material.card.MaterialCardView
@@ -42,7 +42,7 @@
                 android:layout_height="wrap_content"
                 android:layout_centerInParent="true"
                 android:text="Privasi &amp; Keamanan"
-                android:textColor="@color/white"
+                android:textColor="@color/green_foodlink"
                 android:textSize="18sp"
                 android:fontFamily="sans-serif-medium" />
         </RelativeLayout>

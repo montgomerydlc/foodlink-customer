@@ -76,22 +76,10 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:orientation="vertical"
             android:padding="24dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSwitchAccount"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginBottom="24dp"
-                android:text="Edit Profile"
-                android:textColor="#5CAB56"
-                app:strokeColor="#5CAB56"
-                app:cornerRadius="8dp"
-                android:textAllCaps="false"
-                android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -114,7 +102,9 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <LinearLayout style="@style/ProfileMenuItem">
+                    <LinearLayout
+                        android:id="@+id/btnAccountSettings"
+                        style="@style/ProfileMenuItem">
                         <ImageView style="@style/ProfileMenuIcon" android:src="@android:drawable/ic_menu_preferences" app:tint="#5CAB56"/>
                         <TextView style="@style/ProfileMenuText" android:text="Pengaturan Akun"/>
                         <ImageView style="@style/ProfileMenuChevron" android:src="@android:drawable/ic_media_play"/>
@@ -122,7 +112,9 @@
 
                     <View style="@style/ProfileDivider" android:layout_marginHorizontal="16dp"/>
 
-                    <LinearLayout style="@style/ProfileMenuItem">
+                    <LinearLayout
+                        android:id="@+id/btnRatingReviews"
+                        style="@style/ProfileMenuItem">
                         <ImageView style="@style/ProfileMenuIcon" android:src="@android:drawable/btn_star_big_on" app:tint="#5CAB56"/>
                         <TextView style="@style/ProfileMenuText" android:text="Penilaian &amp; Tinjauan"/>
                         <ImageView style="@style/ProfileMenuChevron" android:src="@android:drawable/ic_media_play"/>
@@ -130,7 +122,9 @@
 
                     <View style="@style/ProfileDivider" android:layout_marginHorizontal="16dp"/>
 
-                    <LinearLayout style="@style/ProfileMenuItem">
+                    <LinearLayout
+                        android:id="@+id/btnCustomerService"
+                        style="@style/ProfileMenuItem">
                         <ImageView style="@style/ProfileMenuIcon" android:src="@android:drawable/ic_menu_help" app:tint="#5CAB56"/>
                         <TextView style="@style/ProfileMenuText" android:text="Pelayanan Pelanggan"/>
                         <ImageView style="@style/ProfileMenuChevron" android:src="@android:drawable/ic_media_play"/>
@@ -138,7 +132,9 @@
 
                     <View style="@style/ProfileDivider" android:layout_marginHorizontal="16dp"/>
 
-                    <LinearLayout style="@style/ProfileMenuItem">
+                    <LinearLayout
+                        android:id="@+id/btnSecurityAccount"
+                        style="@style/ProfileMenuItem">
                         <ImageView style="@style/ProfileMenuIcon" android:src="@android:drawable/ic_lock_lock" app:tint="#5CAB56"/>
                         <TextView style="@style/ProfileMenuText" android:text="Keamanan Akun"/>
                         <ImageView style="@style/ProfileMenuChevron" android:src="@android:drawable/ic_media_play"/>
@@ -146,10 +142,17 @@
 
                     <View style="@style/ProfileDivider" android:layout_marginHorizontal="16dp"/>
 
-                    <LinearLayout style="@style/ProfileMenuItem">
-                        <ImageView style="@style/ProfileMenuIcon" android:src="@android:drawable/ic_menu_view" app:tint="#5CAB56"/>
-                        <TextView style="@style/ProfileMenuText" android:text="Kebijakan Privasi"/>
-                        <ImageView style="@style/ProfileMenuChevron" android:src="@android:drawable/ic_media_play"/>
+                    <LinearLayout
+                        android:id="@+id/btnPrivacyPolicy"
+                        style="@style/ProfileMenuItem">
+                        <ImageView
+                            style="@style/ProfileMenuIcon"
+                            android:src="@android:drawable/ic_menu_view"
+                            app:tint="#5CAB56"/>
+                        <TextView style="@style/ProfileMenuText"
+                            android:text="Kebijakan Privasi"/>
+                        <ImageView style="@style/ProfileMenuChevron"
+                            android:src="@android:drawable/ic_media_play"/>
                     </LinearLayout>
 
                 </LinearLayout>
@@ -166,12 +169,12 @@
         app:layout_constraintBottom_toBottomOf="parent">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnLogout"
+            android:id="@+id/btnVersion"
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="match_parent"
             android:layout_height="50dp"
-            android:text="Log Out"
-            android:textColor="#FF3D00"
+            android:text="Versi 1.0"
+            android:textColor="@color/green_foodlink"
             app:cornerRadius="8dp"
             android:textAllCaps="false"
             android:textStyle="bold" />

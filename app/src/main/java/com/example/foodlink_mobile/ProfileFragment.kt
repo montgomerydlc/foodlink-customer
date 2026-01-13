@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
@@ -31,22 +32,40 @@ class ProfileFragment : Fragment() {
         // 2. Hubungkan dengan ID di XML (fragment_profile.xml)
         val tvName = view.findViewById<TextView>(R.id.tvUserName)
         val tvEmail = view.findViewById<TextView>(R.id.tvUserPhone) // Kita pakai ID tvUserPhone untuk menampilkan Email
-        val btnLogout = view.findViewById<Button>(R.id.btnLogout)
+        val btnPrivacyPolicy = view.findViewById<LinearLayout>(R.id.btnPrivacyPolicy)
+        val btnSecurityAccount = view.findViewById<LinearLayout>(R.id.btnSecurityAccount)
+        val btnCustomerService = view.findViewById<LinearLayout>(R.id.btnCustomerService)
+        val btnRatingReview = view.findViewById<LinearLayout>(R.id.btnRatingReviews)
+        val btnAccountSetting = view.findViewById<LinearLayout>(R.id.btnAccountSettings)
+
+        btnAccountSetting.setOnClickListener {
+            val intent = Intent(activity, AccountSettingsActivity::class.java)
+            startActivity(intent)
+        }
+
+        btnRatingReview.setOnClickListener {
+            val intent = Intent(activity, RatingReviewActivity::class.java)
+            startActivity(intent)
+        }
+
+        btnCustomerService.setOnClickListener {
+            val intent = Intent(activity, CustomerServiceActivity::class.java)
+            startActivity(intent)
+        }
+
+        btnPrivacyPolicy.setOnClickListener {
+            val intent = Intent(activity, PrivacyPolicyActivity::class.java)
+            startActivity(intent)
+        }
+
+        btnSecurityAccount.setOnClickListener {
+            val intent = Intent(activity, SecurityActivity::class.java)
+            startActivity(intent)
+        }
 
         // 3. SET DATA NAMA & EMAIL (Otomatis panggil dari Session)
         tvName.text = sessionManager.getNama()
         tvEmail.text = sessionManager.getEmail()
 
-        // 4. Logika Tombol Logout
-        btnLogout.setOnClickListener {
-            sessionManager.logout() // Hapus semua data sesi
-            Toast.makeText(context, "Berhasil Logout", Toast.LENGTH_SHORT).show()
-
-            // Kembali ke LoginActivity2
-            val intent = Intent(activity, LoginActivity2::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            startActivity(intent)
-            requireActivity().finish()
-        }
     }
 }
