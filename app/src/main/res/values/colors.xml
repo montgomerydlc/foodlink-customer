@@ -5,4 +5,9 @@
     <color name="grey">#808080</color>
 
     <color name="green_foodlink">#4CAF50</color>
+
+    <color name="brand_green">#2D6A4F</color> <color name="soft_green">#D8F3DC</color>
+    <color name="bg_cream">#F8F9FA</color>
+    <color name="text_main">#1B4332</color>
+    <color name="text_secondary">#52796F</color>
 </resources>

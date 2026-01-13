@@ -102,9 +102,15 @@ class HomeFragment : Fragment() {
             startActivity(intent)
         }
 
+        val btnVoucher = view.findViewById<LinearLayout>(R.id.btnVoucher)
+
+        btnVoucher.setOnClickListener {
+            val intent = Intent(activity, VoucherActivity::class.java)
+            startActivity(intent)
+        }
+
         updateUI()
 
-        // Logika Swipe to Refresh
         swipeRefresh.setOnRefreshListener {
             ambilDataTerbaruDariServer()
         }
