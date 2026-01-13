@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.widget.ImageView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.cardview.widget.CardView
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.foodlink_mobile.R
@@ -26,7 +27,7 @@ class FlashSaleActivity : AppCompatActivity() {
         setContentView(R.layout.activity_flash_sale)
 
         rvFlashSale = findViewById(R.id.rvFlashSale)
-        btnBack = findViewById(R.id.btnBack)
+        val btnBack = findViewById<CardView>(R.id.btnBack)
 
         setupRecyclerView()
         getFlashSaleData()

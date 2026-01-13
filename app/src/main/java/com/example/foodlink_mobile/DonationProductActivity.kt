@@ -6,6 +6,7 @@ import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.cardview.widget.CardView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.GridLayoutManager
@@ -30,7 +31,7 @@ class DonationProductActivity : AppCompatActivity() {
         setContentView(R.layout.activity_donation_product)
 
         rvDonationProduct = findViewById(R.id.rvDonationProduct)
-        btnBack = findViewById(R.id.btnBack)
+        val btnBack = findViewById<CardView>(R.id.btnBack)
 
         setupRecyclerView()
         getDonationData()

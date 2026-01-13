@@ -20,10 +20,11 @@
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnBack"
-                android:layout_width="45dp"
-                android:layout_height="45dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:backgroundTint="@color/white"
                 android:layout_centerVertical="true"
-                app:cardCornerRadius="12dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="2dp"
                 app:strokeWidth="0dp">
                 <ImageView

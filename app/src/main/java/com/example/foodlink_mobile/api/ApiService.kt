@@ -41,6 +41,18 @@ interface ApiService {
         @Header("Authorization") token: String
     ): Call<ApiResponse>
 
+    @FormUrlEncoded
+    @PUT("api/profile/update") // Ganti POST menjadi PUT
+    fun updateProfile(
+        @Header("Authorization") token: String,
+        @Field("nama_lengkap") nama: String,
+        @Field("jenis_kelamin") gender: String,
+        @Field("email") email: String,
+        @Field("nomor_telepon") phone: String,
+        @Field("password") password: String?,
+        @Field("password_confirmation") confirm: String?
+    ): Call<ApiResponse>
+
     @GET("api/mitra/{id}/produk")
     fun getProdukByMitra(
         @Header("Authorization") token: String,

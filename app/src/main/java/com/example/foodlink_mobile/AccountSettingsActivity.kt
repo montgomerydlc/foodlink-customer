@@ -64,7 +64,8 @@ class AccountSettingsActivity : AppCompatActivity() {
         btnBack.setOnClickListener { finish() }
 
         menuEditProfile.setOnClickListener {
-            Toast.makeText(this, "Fitur Edit Profil segera hadir", Toast.LENGTH_SHORT).show()
+            val intent = Intent(this, EditProfileActivity::class.java)
+            startActivity(intent)
         }
 
         menuLanguage.setOnClickListener {

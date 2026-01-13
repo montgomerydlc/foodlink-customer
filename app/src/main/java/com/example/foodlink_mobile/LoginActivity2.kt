@@ -44,9 +44,9 @@ class LoginActivity2 : AppCompatActivity() {
             insets
         }
 
-        val etEmail = findViewById<EditText>(R.id.etEmailLogin)
-        val etPassword = findViewById<EditText>(R.id.etPasswordLogin)
-        val btnLogin = findViewById<Button>(R.id.btnLogin)
+        val etEmail = findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etEmailLogin)
+        val etPassword = findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etPasswordLogin)
+        val btnLogin = findViewById<com.google.android.material.button.MaterialButton>(R.id.btnLogin)
         val btnKeRegister = findViewById<TextView>(R.id.btnKeRegister)
 
         btnKeRegister.setOnClickListener {

@@ -3,6 +3,7 @@ package com.example.foodlink_mobile
 import android.os.Bundle
 import android.widget.ImageButton
 import androidx.appcompat.app.AppCompatActivity
+import androidx.cardview.widget.CardView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 // Sesuaikan package adapter dan data di bawah ini dengan project Anda
@@ -17,7 +18,7 @@ class VoucherActivity : AppCompatActivity() {
         setContentView(R.layout.activity_voucher)
 
         // Hubungkan ID dari XML menggunakan findViewById
-        val btnBack = findViewById<ImageButton>(R.id.btnBack)
+        val btnBack = findViewById<CardView>(R.id.btnBack)
         val rvVoucher = findViewById<RecyclerView>(R.id.rvVoucher)
 
         // Tombol Kembali
