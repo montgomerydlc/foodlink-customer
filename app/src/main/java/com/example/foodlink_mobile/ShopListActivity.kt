@@ -13,7 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.foodlink_mobile.adapter.MitraAdapter
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.Mitra
-import com.example.foodlink_mobile.ui.ShopDetailActivity // <--- Pastikan import ke ShopDetailActivity benar
+
 import com.example.foodlink_mobile.utils.SessionManager
 import retrofit2.Call
 import retrofit2.Callback

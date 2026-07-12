@@ -74,12 +74,12 @@ class LoginActivity2 : AppCompatActivity() {
                             // Gunakan "?:" untuk menangani data null dari API
                             sessionManager.saveSession(
                                 token = apiResponse.token ?: "",
-                                nama = apiResponse.user.namaLengkap ?: "Pengguna",
-                                email = apiResponse.user.email ?: email,
-                                poin = apiResponse.user.poin ?: 0
+                                nama = apiResponse.user?.namaLengkap ?: "Pengguna",
+                                email = apiResponse.user?.email ?: email,
+                                poin = apiResponse.user?.poin ?: 0
                             )
 
-                            Toast.makeText(this@LoginActivity2, "Selamat datang, ${apiResponse.user.namaLengkap}!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@LoginActivity2, "Selamat datang, ${apiResponse.user?.namaLengkap ?: "Pengguna"}!", Toast.LENGTH_SHORT).show()
 
                             val intent = Intent(this@LoginActivity2, DashboardActivity::class.java)
                             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK

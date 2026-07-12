@@ -7,7 +7,7 @@ data class ApiResponse(
     val message: String? = null,
 
     @SerializedName("user")
-    val user: User,
+    val user: User?,
 
     @SerializedName("token")
     val token: String? = null

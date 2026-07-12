@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.foodlink_mobile.adapter.HistoryAdapter
 import com.example.foodlink_mobile.api.ApiClient
+import com.example.foodlink_mobile.data.HistoryResponse
 import com.example.foodlink_mobile.data.Transaksi
 import com.example.foodlink_mobile.databinding.FragmentHistoryBinding
 import com.example.foodlink_mobile.utils.SessionManager
@@ -46,13 +47,13 @@ class HistoryFragment : Fragment() {
         binding.progressBar.visibility = View.VISIBLE
 
         // Pastikan Anda membuat fungsi getHistory di ApiService
-        ApiClient.instance.getHistory("Bearer $token").enqueue(object : Callback<List<Transaksi>> {
-            override fun onResponse(call: Call<List<Transaksi>>, response: Response<List<Transaksi>>) {
+        ApiClient.instance.getHistory("Bearer $token").enqueue(object : Callback<HistoryResponse> {
+            override fun onResponse(call: Call<HistoryResponse>, response: Response<HistoryResponse>) {
                 if (!isAdded) return
                 binding.progressBar.visibility = View.GONE
 
                 if (response.isSuccessful) {
-                    val list = response.body() ?: emptyList()
+                    val list = response.body()?.data ?: emptyList()
 
                     if (list.isEmpty()) {
                         binding.tvEmpty.visibility = View.VISIBLE
@@ -77,7 +78,7 @@ class HistoryFragment : Fragment() {
                 }
             }
 
-            override fun onFailure(call: Call<List<Transaksi>>, t: Throwable) {
+            override fun onFailure(call: Call<HistoryResponse>, t: Throwable) {
                 if (!isAdded) return
                 binding.progressBar.visibility = View.GONE
                 Toast.makeText(context, "Error: ${t.message}", Toast.LENGTH_SHORT).show()

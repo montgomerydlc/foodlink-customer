@@ -173,7 +173,9 @@ class HomeFragment : Fragment() {
                                 token = tokenToSave,
                                 nama = apiResponse.user.namaLengkap ?: "Pengguna",
                                 email = apiResponse.user.email ?: "-",
-                                poin = apiResponse.user.poin
+                                poin = apiResponse.user.poin,
+                                gender = apiResponse.user.jenisKelamin ?: "-",
+                                phone = apiResponse.user.nomorTelepon ?: "-"
                             )
 
                             updateUI()

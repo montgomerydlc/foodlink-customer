@@ -59,10 +59,10 @@
             android:name=".SuccessActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.PaymentActivity"
+            android:name=".PaymentActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.ShopDetailActivity"
+            android:name=".ShopDetailActivity"
             android:exported="false" />
         <activity
             android:name=".ShopListActivity"

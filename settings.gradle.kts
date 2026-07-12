@@ -16,6 +16,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven { url = uri("https://repo.midtrans.com/artifactory/all-midtrans-android-dev") }
     }
 }
 

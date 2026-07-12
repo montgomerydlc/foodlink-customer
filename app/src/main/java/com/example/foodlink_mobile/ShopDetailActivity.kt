@@ -1,4 +1,4 @@
-package com.example.foodlink_mobile.ui
+package com.example.foodlink_mobile
 
 import android.content.Intent
 import android.os.Bundle
@@ -156,14 +156,14 @@ class ShopDetailActivity : AppCompatActivity() {
     private fun goToPayment() {
         val intent = Intent(this, PaymentActivity::class.java)
 
-        // Kita perlu mengubah Map ke List agar bisa dikirim via Intent
-        // 1. List Produk (Objek)
-        val produkList = ArrayList(cartMap.values)
+        // PERBAIKAN: Cegah TransactionTooLargeException
+        // Kita copy list produk tapi NULL-kan fotoUrl karena string Base64 sangat besar (>1MB)
+        // yang menyebabkan crash saat pindah Activity.
+        val produkListCleaned = ArrayList(cartMap.values.map { it.copy(fotoUrl = null) })
 
-        // 2. List Quantity (Urutannya harus sama dengan produkList)
-        // Kita ambil qty berdasarkan ID dari produkList agar sinkron
+        // 2. List Quantity (Urutannya harus sama dengan produkListCleaned)
         val qtyList = ArrayList<Int>()
-        for (produk in produkList) {
+        for (produk in cartMap.values) {
             val q = qtyMap[produk.produkId] ?: 0
             qtyList.add(q)
         }
@@ -176,7 +176,7 @@ class ShopDetailActivity : AppCompatActivity() {
             totalHarga += (harga * qty)
         }
 
-        intent.putParcelableArrayListExtra("LIST_PRODUK", produkList)
+        intent.putParcelableArrayListExtra("LIST_PRODUK", produkListCleaned)
         intent.putIntegerArrayListExtra("LIST_QTY", qtyList)
         intent.putExtra("TOTAL_HARGA", totalHarga)
 

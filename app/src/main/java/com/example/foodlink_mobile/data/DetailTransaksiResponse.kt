@@ -1,4 +1,4 @@
-package com.example.foodlink_mobile.model
+package com.example.foodlink_mobile.data
 
 import com.google.gson.annotations.SerializedName
 
@@ -9,6 +9,9 @@ data class DetailTransaksiResponse(
     @SerializedName("status")
     val status: String,
 
+    @SerializedName("metode_pembayaran")
+    val metodePembayaran: String?,
+
     @SerializedName("mitra_nama")
     val mitraNama: String,
 
@@ -17,6 +20,22 @@ data class DetailTransaksiResponse(
 
     @SerializedName("tanggal")
     val tanggal: String,
+
+    // Info bayar ulang — hanya ada jika status Pending & Midtrans
+    @SerializedName("snap_token")
+    val snapToken: String?,
+
+    @SerializedName("batas_bayar")
+    val batasBayar: String?,
+
+    @SerializedName("va_number")
+    val vaNumber: String?,
+
+    @SerializedName("bank")
+    val bank: String?,
+
+    @SerializedName("payment_type")
+    val paymentType: String?,
 
     @SerializedName("items")
     val items: List<DetailItem>,
@@ -39,12 +58,15 @@ data class DetailItem(
     val subtotal: Int,
 
     @SerializedName("gambar")
-    val gambar: String? // Bisa null
+    val gambar: String?
 )
 
 data class RincianBiaya(
     @SerializedName("total_produk")
     val totalProduk: Int,
+
+    @SerializedName("biaya_ppn")
+    val biayaPpn: Int,
 
     @SerializedName("biaya_layanan")
     val biayaLayanan: Int,

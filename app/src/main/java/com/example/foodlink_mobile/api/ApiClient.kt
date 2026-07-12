@@ -10,7 +10,7 @@ object ApiClient {
 
     // GANTI DENGAN IP LAPTOP ANDA SAAT INI
     // Soal '/api/', lihat penjelasan saya di bawah kode ini
-    const val BASE_URL = "https://laney-rebarbative-drake.ngrok-free.dev/"
+    const val BASE_URL = "https://www.foodlinkmeal.xyz/"
 
     val instance: ApiService by lazy {
 

@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.example.foodlink_mobile.R
+import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.Produk
 import com.example.foodlink_mobile.databinding.ItemCartSimpleBinding
 import java.text.NumberFormat
@@ -16,8 +17,8 @@ class CartAdapter(
     private val listQty: List<Int>
 ) : RecyclerView.Adapter<CartAdapter.ViewHolder>() {
 
-    // Ganti URL ini dengan URL ngrok aktif Anda (akhiri dengan /)
-    private val BASE_IMAGE_URL = "https://laney-rebarbative-drake.ngrok-free.dev/storage/"
+    // Ganti URL ini dengan URL API aktif (akhiri dengan /storage/)
+    private val BASE_IMAGE_URL = "${ApiClient.BASE_URL}storage/"
 
     inner class ViewHolder(val binding: ItemCartSimpleBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -43,14 +44,21 @@ class CartAdapter(
         // holder.binding.tvSubtotal.text = formatRupiah(subtotal)
 
         // 4. Load Gambar (Jika XML mendukung ImageView)
-        // Pastikan id ImageView di XML adalah 'imgItem' (atau sesuaikan)
-        if (!item.fotoUrl.isNullOrEmpty()) {
-            // Cek dulu apakah di layout XML ada view dengan id imgItem
-            // Jika error merah, sesuaikan nama ID-nya dengan XML Anda
+        val imageUrl = when {
+            item.fotoUrl.isNullOrEmpty() -> null
+            item.fotoUrl.startsWith("data:image") -> item.fotoUrl // Handle Base64
+            item.fotoUrl.startsWith("http") -> item.fotoUrl // Handle Full URL
+            else -> BASE_IMAGE_URL + item.fotoUrl // Handle Relative Path
+        }
+
+        if (imageUrl != null) {
             Glide.with(holder.itemView.context)
-                .load(BASE_IMAGE_URL + item.fotoUrl)
+                .load(imageUrl)
                 .placeholder(R.drawable.ic_launcher_foreground)
+                .error(R.drawable.ic_launcher_foreground)
                 .into(holder.binding.imgItem)
+        } else {
+            holder.binding.imgItem.setImageResource(R.drawable.ic_launcher_foreground)
         }
     }
 

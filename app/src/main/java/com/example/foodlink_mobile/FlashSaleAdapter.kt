@@ -46,14 +46,15 @@ class FlashSaleAdapter(
 
         holder.tvHargaNormal.paintFlags = holder.tvHargaNormal.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
 
-        val fullImageUrl = if (produk.fotoUrl?.startsWith("http") == true) {
-            produk.fotoUrl
-        } else {
-            "${ApiClient.BASE_URL}storage/${produk.fotoUrl}"
+        val imageUrl = when {
+            produk.fotoUrl.isNullOrEmpty() -> null
+            produk.fotoUrl.startsWith("data:image") -> produk.fotoUrl // Base64
+            produk.fotoUrl.startsWith("http") -> produk.fotoUrl // Full URL
+            else -> "${ApiClient.BASE_URL}storage/${produk.fotoUrl}" // Relative path
         }
 
         Glide.with(context)
-            .load(fullImageUrl)
+            .load(imageUrl)
             .placeholder(R.drawable.ic_launcher_background)
             .error(R.drawable.ic_launcher_foreground)
             .centerCrop()

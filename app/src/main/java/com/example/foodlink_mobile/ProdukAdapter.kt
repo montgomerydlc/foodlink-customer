@@ -9,6 +9,8 @@ import com.bumptech.glide.Glide
 import com.example.foodlink_mobile.R
 import com.example.foodlink_mobile.data.Produk
 import com.example.foodlink_mobile.databinding.ItemProdukBinding
+import com.example.foodlink_mobile.api.ApiClient
+import com.example.foodlink_mobile.utils.ImageHelper
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -18,7 +20,7 @@ class ProdukAdapter(
     private val onQtyChanged: (Produk, Int) -> Unit
 ) : RecyclerView.Adapter<ProdukAdapter.ViewHolder>() {
 
-    private val BASE_IMAGE_URL = "https://laney-rebarbative-drake.ngrok-free.dev/storage/"
+    private val BASE_IMAGE_URL = "${ApiClient.BASE_URL}storage/"
     private val quantities = mutableMapOf<Int, Int>()
 
     inner class ViewHolder(val binding: ItemProdukBinding) : RecyclerView.ViewHolder(binding.root)
@@ -61,16 +63,8 @@ class ProdukAdapter(
             tvTipePenawaran.text = labelPenawaran
             tvTipePenawaran.visibility = if (data.tipePenawaran.isNullOrEmpty()) View.GONE else View.VISIBLE
 
-            // 4. Logika Gambar
-            if (!data.fotoUrl.isNullOrEmpty()) {
-                Glide.with(holder.itemView.context)
-                    .load(BASE_IMAGE_URL + data.fotoUrl)
-                    .placeholder(R.drawable.ic_launcher_foreground)
-                    .error(R.drawable.ic_launcher_foreground)
-                    .into(imgProduk)
-            } else {
-                imgProduk.setImageResource(R.drawable.ic_launcher_foreground)
-            }
+            // 4. Logika Gambar menggunakan ImageHelper agar support Base64 & URL
+            ImageHelper.loadImage(holder.itemView.context, data.fotoUrl, imgProduk)
 
             // 5. Logika Counter (Tambah/Kurang)
             var currentQty = quantities[data.produkId] ?: 0

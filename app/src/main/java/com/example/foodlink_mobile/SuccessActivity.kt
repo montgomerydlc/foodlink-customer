@@ -8,6 +8,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.foodlink_mobile.databinding.ActivitySuccessBinding
 
+import java.text.NumberFormat
+import java.util.Locale
+
 class SuccessActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySuccessBinding
 
@@ -21,7 +24,7 @@ class SuccessActivity : AppCompatActivity() {
         val trxId = intent.getStringExtra("TRX_ID") ?: "-"
         val date = intent.getStringExtra("DATE") ?: "-"
 
-        binding.tvTotalBayar.text = "Rp $total" // Format rupiah sendiri ya
+        binding.tvTotalBayar.text = formatRupiah(total)
         binding.tvIdTransaksi.text = trxId
         binding.tvTanggal.text = date
 
@@ -35,5 +38,11 @@ class SuccessActivity : AppCompatActivity() {
         binding.btnBagikan.setOnClickListener {
             // Logic share screen (optional)
         }
+    }
+
+    private fun formatRupiah(number: Int): String {
+        val localeID = Locale("in", "ID")
+        val formatRupiah = NumberFormat.getCurrencyInstance(localeID)
+        return formatRupiah.format(number).replace("Rp", "Rp ")
     }
 }

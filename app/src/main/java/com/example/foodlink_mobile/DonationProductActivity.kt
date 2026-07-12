@@ -13,7 +13,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.Produk
-import com.example.foodlink_mobile.ui.ShopDetailActivity
+
 import com.example.foodlink_mobile.ui.donation.DonationProductAdapter
 import retrofit2.Call
 import retrofit2.Callback
