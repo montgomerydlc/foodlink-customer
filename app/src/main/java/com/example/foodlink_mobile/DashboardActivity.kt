@@ -1,5 +1,6 @@
 package com.example.foodlink_mobile
 
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
@@ -12,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 
 class DashboardActivity : AppCompatActivity() {
 
@@ -71,6 +73,13 @@ class DashboardActivity : AppCompatActivity() {
         navProfile.setOnClickListener {
             loadFragment(ProfileFragment())
             updateNavUI("profile")
+        }
+
+        // --- 4. AI CHAT FAB ---
+        val fabAiChat = findViewById<FloatingActionButton>(R.id.fabAiChat)
+        fabAiChat.setOnClickListener {
+            val intent = Intent(this, AiChatActivity::class.java)
+            startActivity(intent)
         }
     }
 

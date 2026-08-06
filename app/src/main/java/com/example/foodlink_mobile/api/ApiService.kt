@@ -7,8 +7,10 @@ import com.example.foodlink_mobile.data.Produk
 import com.example.foodlink_mobile.data.Transaksi
 import com.example.foodlink_mobile.data.User
 import com.example.foodlink_mobile.data.DetailTransaksiResponse
+import com.example.foodlink_mobile.data.*
 import com.google.gson.annotations.SerializedName
 import retrofit2.Call
+import retrofit2.Response
 import retrofit2.http.*
 
 interface ApiService {
@@ -110,6 +112,37 @@ interface ApiService {
 
     @GET("api/produk/donasi")
     fun getDonationData(): Call<List<Produk>>
+
+    @GET("api/vouchers")
+    fun getVouchers(
+        @Header("Authorization") token: String,
+        @Query("mitra_id") mitraId: Int
+    ): Call<VoucherResponse>
+
+    @POST("api/vouchers/cek")
+    fun cekVoucher(
+        @Header("Authorization") token: String,
+        @Body body: CekVoucherRequest
+    ): Call<CekVoucherResponse>
+
+    @GET("api/vouchers")
+    suspend fun getVouchersSuspend(
+        @Header("Authorization") token: String,
+        @Query("mitra_id") mitraId: Int? = null
+    ): Response<VoucherResponse>
+
+    @POST("api/vouchers/cek")
+    suspend fun cekVoucherSuspend(
+        @Header("Authorization") token: String,
+        @Body body: CekVoucherRequest
+    ): Response<CekVoucherResponse>
+
+    // --- FITUR AI CHAT ---
+    @POST("api/chat")
+    fun chatWithAi(
+        @Header("Authorization") token: String,
+        @Body request: ChatRequest
+    ): Call<ChatResponse>
 }
 
 data class CheckoutRequest(val items: List<CheckoutItem>)

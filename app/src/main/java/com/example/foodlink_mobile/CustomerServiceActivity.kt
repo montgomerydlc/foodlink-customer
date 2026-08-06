@@ -29,8 +29,13 @@ class CustomerServiceActivity : AppCompatActivity() {
         val btnBack = findViewById<MaterialCardView>(R.id.btnBack)
         val btnWA = findViewById<MaterialCardView>(R.id.btnWhatsApp)
         val btnEmail = findViewById<MaterialCardView>(R.id.btnEmail)
+        val btnAi = findViewById<MaterialCardView>(R.id.btnAiAssistant)
 
         btnBack.setOnClickListener { finish() }
+
+        btnAi.setOnClickListener {
+            startActivity(Intent(this, AiChatActivity::class.java))
+        }
 
         // Buka WhatsApp
         btnWA.setOnClickListener {

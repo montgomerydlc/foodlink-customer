@@ -18,6 +18,7 @@ import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.api.CheckoutItem
 import com.example.foodlink_mobile.data.DetailTransaksiResponse
 import com.example.foodlink_mobile.utils.ImageHelper
+import com.example.foodlink_mobile.utils.LoadingDialog
 import com.example.foodlink_mobile.utils.SessionManager
 import com.midtrans.sdk.uikit.api.model.CustomColorTheme
 import com.midtrans.sdk.uikit.api.model.TransactionResult
@@ -65,6 +66,7 @@ class DetailTransaksiActivity : AppCompatActivity() {
     private var currentTotalBayar: Int = 0
     private var countDownTimer: CountDownTimer? = null
     private lateinit var sessionManager: SessionManager
+    private lateinit var loadingDialog: LoadingDialog
     private var currentDetailData: DetailTransaksiResponse? = null
 
     private val midtransLauncher =
@@ -91,6 +93,7 @@ class DetailTransaksiActivity : AppCompatActivity() {
         setContentView(R.layout.activity_detail_transaksi)
 
         sessionManager = SessionManager(this)
+        loadingDialog = LoadingDialog(this)
         initViews()
         initMidtransSdk()
 
@@ -148,9 +151,11 @@ class DetailTransaksiActivity : AppCompatActivity() {
 
     private fun getDetailTransaksi() {
         val token = sessionManager.getToken() ?: return
+        loadingDialog.show("Memuat detail...")
         ApiClient.instance.getDetailTransaksi("Bearer $token", kodeTransaksi)
             .enqueue(object : Callback<DetailTransaksiResponse> {
                 override fun onResponse(call: Call<DetailTransaksiResponse>, response: Response<DetailTransaksiResponse>) {
+                    loadingDialog.hide()
                     if (response.isSuccessful) {
                         val data = response.body()
                         if (data != null) {
@@ -163,6 +168,7 @@ class DetailTransaksiActivity : AppCompatActivity() {
                     }
                 }
                 override fun onFailure(call: Call<DetailTransaksiResponse>, t: Throwable) {
+                    loadingDialog.hide()
                     Toast.makeText(this@DetailTransaksiActivity, "Koneksi gagal: ${t.message}", Toast.LENGTH_SHORT).show()
                 }
             })
@@ -488,6 +494,7 @@ class DetailTransaksiActivity : AppCompatActivity() {
 
     private fun batalkanTransaksi() {
         val token = sessionManager.getToken() ?: return
+        loadingDialog.show("Membatalkan...")
         btnBatalkanTransaksi.isEnabled = false
         val originalText = btnBatalkanTransaksi.text
         btnBatalkanTransaksi.text = "Membatalkan..."
@@ -495,6 +502,7 @@ class DetailTransaksiActivity : AppCompatActivity() {
         ApiClient.instance.batalkanTransaksi("Bearer $token", kodeTransaksi)
             .enqueue(object : Callback<Map<String, Any>> {
                 override fun onResponse(call: Call<Map<String, Any>>, response: Response<Map<String, Any>>) {
+                    loadingDialog.hide()
                     btnBatalkanTransaksi.isEnabled = true
                     btnBatalkanTransaksi.text = originalText
                     if (response.isSuccessful) {
@@ -507,6 +515,7 @@ class DetailTransaksiActivity : AppCompatActivity() {
                     }
                 }
                 override fun onFailure(call: Call<Map<String, Any>>, t: Throwable) {
+                    loadingDialog.hide()
                     btnBatalkanTransaksi.isEnabled = true
                     btnBatalkanTransaksi.text = originalText
                     Toast.makeText(this@DetailTransaksiActivity, "Koneksi gagal: ${t.message}", Toast.LENGTH_SHORT).show()

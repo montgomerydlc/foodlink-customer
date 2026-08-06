@@ -15,6 +15,7 @@ import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.Produk
 
 import com.example.foodlink_mobile.ui.donation.DonationProductAdapter
+import com.example.foodlink_mobile.utils.LoadingDialog
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -25,11 +26,13 @@ class DonationProductActivity : AppCompatActivity() {
     private lateinit var rvDonationProduct: RecyclerView
     private lateinit var btnBack: ImageView
     private lateinit var adapter: DonationProductAdapter
+    private lateinit var loadingDialog: LoadingDialog
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_donation_product)
 
+        loadingDialog = LoadingDialog(this)
         rvDonationProduct = findViewById(R.id.rvDonationProduct)
         val btnBack = findViewById<CardView>(R.id.btnBack)
 
@@ -60,8 +63,10 @@ class DonationProductActivity : AppCompatActivity() {
     }
 
     private fun getDonationData() {
+        loadingDialog.show("Memuat data...")
         ApiClient.instance.getDonationData().enqueue(object : Callback<List<Produk>> {
             override fun onResponse(call: Call<List<Produk>>, response: Response<List<Produk>>) {
+                loadingDialog.hide()
                 if (response.isSuccessful) {
                     val listProduk = response.body()
                     if (listProduk != null && listProduk.isNotEmpty()) {
@@ -75,6 +80,7 @@ class DonationProductActivity : AppCompatActivity() {
             }
 
             override fun onFailure(call: Call<List<Produk>>, t: Throwable) {
+                loadingDialog.hide()
                 Toast.makeText(this@DonationProductActivity, "Error: ${t.message}", Toast.LENGTH_SHORT).show()
             }
         })

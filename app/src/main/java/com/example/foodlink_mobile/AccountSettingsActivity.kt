@@ -13,6 +13,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.ApiResponse
+import com.example.foodlink_mobile.utils.LoadingDialog
 import com.example.foodlink_mobile.utils.SessionManager
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -23,6 +24,7 @@ import retrofit2.Response
 class AccountSettingsActivity : AppCompatActivity() {
 
     private lateinit var sessionManager: SessionManager
+    private lateinit var loadingDialog: LoadingDialog
 
     private lateinit var tvName: TextView
     private lateinit var tvEmail: TextView
@@ -36,8 +38,9 @@ class AccountSettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_account_settings)
 
         sessionManager = SessionManager(this)
+        loadingDialog = LoadingDialog(this)
 
-        // 1. Hubungkan View (tvPoin dihapus dari daftar ini)
+        // 1. Hubhubung View (tvPoin dihapus dari daftar ini)
         val btnBack = findViewById<MaterialCardView>(R.id.btnBack)
         tvName = findViewById(R.id.tvUserName)
         tvEmail = findViewById(R.id.tvUserEmail)
@@ -90,10 +93,12 @@ class AccountSettingsActivity : AppCompatActivity() {
     }
 
     private fun fetchLatestUserData() {
-        val token = "Bearer ${sessionManager.getToken()}"
+        val token = sessionManager.getToken() ?: return
+        loadingDialog.show("Sinkronisasi data...")
 
-        ApiClient.instance.getProfile(token).enqueue(object : Callback<ApiResponse> {
+        ApiClient.instance.getProfile("Bearer $token").enqueue(object : Callback<ApiResponse> {
             override fun onResponse(call: Call<ApiResponse>, response: Response<ApiResponse>) {
+                loadingDialog.hide()
                 if (response.isSuccessful) {
                     val user = response.body()?.user
                     if (user != null) {
@@ -119,6 +124,7 @@ class AccountSettingsActivity : AppCompatActivity() {
             }
 
             override fun onFailure(call: Call<ApiResponse>, t: Throwable) {
+                loadingDialog.hide()
                 Log.e("API_FAILURE", "Koneksi terputus: ${t.message}")
             }
         })

@@ -9,9 +9,11 @@ import com.example.foodlink_mobile.adapter.CartAdapter
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.api.CheckoutItem
 import com.example.foodlink_mobile.api.CheckoutRequest
-import com.example.foodlink_mobile.data.Produk
+import com.example.foodlink_mobile.data.*
 import com.example.foodlink_mobile.databinding.ActivityPaymentBinding
+import com.example.foodlink_mobile.utils.LoadingDialog
 import com.example.foodlink_mobile.utils.SessionManager
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.midtrans.sdk.uikit.api.model.CustomColorTheme
 import com.midtrans.sdk.uikit.api.model.TransactionResult
 import com.midtrans.sdk.uikit.external.UiKitApi
@@ -22,6 +24,8 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.recyclerview.widget.RecyclerView
+import android.view.View
 
 class PaymentActivity : AppCompatActivity() {
 
@@ -29,11 +33,27 @@ class PaymentActivity : AppCompatActivity() {
     private var listProduk = ArrayList<Produk>()
     private var listQty = ArrayList<Int>()
     private var totalHarga: Int = 0
+    private var totalBayar: Int = 0
+    private var nominalDiskon: Int = 0
+    private var selectedVoucher: VoucherModel? = null
+    
     private lateinit var sessionManager: SessionManager
+    private lateinit var loadingDialog: LoadingDialog
 
     // Simpan kode transaksi setelah checkout berhasil
     private var currentKodeTransaksi: String? = null
     private var currentSnapToken: String? = null
+
+    private val voucherLauncher =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                val code = result.data?.getStringExtra("SELECTED_VOUCHER_CODE")
+                if (!code.isNullOrEmpty()) {
+                    binding.etVoucherCode.setText(code)
+                    applyVoucherByCode(code)
+                }
+            }
+        }
 
     private val midtransLauncher =
         registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
@@ -71,11 +91,13 @@ class PaymentActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         sessionManager = SessionManager(this)
+        loadingDialog = LoadingDialog(this)
         initMidtransSdk()
 
         listProduk = intent.getParcelableArrayListExtra("LIST_PRODUK") ?: ArrayList()
         listQty = intent.getIntegerArrayListExtra("LIST_QTY") ?: ArrayList()
         totalHarga = intent.getIntExtra("TOTAL_HARGA", 0)
+        totalBayar = totalHarga
 
         if (listProduk.isEmpty() || listQty.isEmpty()) {
             Toast.makeText(this, "Data transaksi kosong", Toast.LENGTH_SHORT).show()
@@ -85,13 +107,106 @@ class PaymentActivity : AppCompatActivity() {
 
         binding.rvCheckoutItems.layoutManager = LinearLayoutManager(this)
         binding.rvCheckoutItems.adapter = CartAdapter(listProduk, listQty)
-        binding.tvFinalTotal.text = formatRupiah(totalHarga)
+        updateTotalUI()
         binding.btnBackPayment.setOnClickListener { finish() }
 
         binding.btnPayNow.setOnClickListener {
             val isMidtransSelected = binding.rbPayMidtrans.isChecked
             prosesPembayaran(isMidtransSelected)
         }
+
+        binding.btnApplyVoucher.setOnClickListener {
+            val code = binding.etVoucherCode.text.toString().trim()
+            if (code.isNotEmpty()) {
+                applyVoucherByCode(code)
+            }
+        }
+
+        binding.btnCariVoucher.setOnClickListener {
+            val intent = Intent(this, VoucherActivity::class.java)
+            val mitraId = listProduk.firstOrNull()?.mitraId ?: 0
+            intent.putExtra("MITRA_ID", mitraId)
+            voucherLauncher.launch(intent)
+        }
+    }
+
+    private fun updateTotalUI() {
+        binding.tvFinalTotal.text = formatRupiah(totalBayar)
+        if (nominalDiskon > 0) {
+            binding.layoutDiscount.visibility = View.VISIBLE
+            binding.tvVoucherDiscount.text = "-${formatRupiah(nominalDiskon)}"
+        } else {
+            binding.layoutDiscount.visibility = View.GONE
+        }
+    }
+
+    private fun applyVoucherByCode(code: String) {
+        val mitraId = listProduk.firstOrNull()?.mitraId ?: 0
+        val token = sessionManager.getToken() ?: return
+
+        loadingDialog.show("Memvalidasi voucher...")
+        val request = CekVoucherRequest(code, mitraId, totalHarga.toDouble())
+        
+        ApiClient.instance.cekVoucher("Bearer $token", request).enqueue(object : Callback<CekVoucherResponse> {
+            override fun onResponse(call: Call<CekVoucherResponse>, response: Response<CekVoucherResponse>) {
+                loadingDialog.hide()
+                if (response.isSuccessful && response.body()?.success == true) {
+                    val voucher = response.body()?.data
+                    if (voucher != null) {
+                        applyVoucherLocally(voucher)
+                        Toast.makeText(this@PaymentActivity, "Voucher berhasil dipasang!", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    val msg = response.body()?.message ?: "Voucher tidak valid"
+                    Toast.makeText(this@PaymentActivity, msg, Toast.LENGTH_SHORT).show()
+                }
+            }
+            override fun onFailure(call: Call<CekVoucherResponse>, t: Throwable) {
+                loadingDialog.hide()
+                Toast.makeText(this@PaymentActivity, "Error: ${t.message}", Toast.LENGTH_SHORT).show()
+            }
+        })
+    }
+
+    private fun applyVoucherLocally(voucher: VoucherModel) {
+        // 1. Validasi Minimal Belanja
+        if (totalHarga < voucher.minimalBelanja) {
+            Toast.makeText(this, "Minimal belanja belum tercapai", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // 2. Cek Alokasi Menu Tertentu (Hanya jika belum divalidasi backend)
+        if (voucher.alokasi == "menu_tertentu") {
+            val targetedProductId = voucher.produkId
+            val hasProduct = if (targetedProductId != null) {
+                listProduk.any { it.produkId == targetedProductId }
+            } else {
+                false
+            }
+
+            if (!hasProduct) {
+                Toast.makeText(this, "Voucher ini hanya untuk produk tertentu", Toast.LENGTH_SHORT).show()
+                return
+            }
+        }
+
+        // 3. Hitung Diskon
+        selectedVoucher = voucher
+        binding.etVoucherCode.setText(voucher.kodeVoucher)
+        
+        nominalDiskon = if (voucher.nominalPotonganDihitung != null) {
+            voucher.nominalPotonganDihitung
+        } else if (voucher.tipePotongan == "persentase") {
+            val persen = voucher.nilaiPotongan.toDoubleOrNull() ?: 0.0
+            (totalHarga * (persen / 100)).toInt()
+        } else {
+            voucher.nilaiPotongan.toDoubleOrNull()?.toInt() ?: 0
+        }
+
+        totalBayar = totalHarga - nominalDiskon
+        if (totalBayar < 0) totalBayar = 0
+        
+        updateTotalUI()
     }
 
     private fun initMidtransSdk() {
@@ -112,6 +227,7 @@ class PaymentActivity : AppCompatActivity() {
 
         binding.btnPayNow.isEnabled = false
         binding.btnPayNow.text = "Memproses..."
+        loadingDialog.show("Memproses pembayaran...")
 
         val itemsToSend = listProduk.mapIndexed { i, produk ->
             CheckoutItem(produk.produkId, listQty[i])
@@ -122,6 +238,7 @@ class PaymentActivity : AppCompatActivity() {
             ApiClient.instance.checkout("Bearer $token", requestBody)
                 .enqueue(object : Callback<Map<String, Any>> {
                     override fun onResponse(call: Call<Map<String, Any>>, response: Response<Map<String, Any>>) {
+                        loadingDialog.hide()
                         if (response.isSuccessful) {
                             val body = response.body()
                             val snapToken = body?.get("snap_token")?.toString()
@@ -145,6 +262,7 @@ class PaymentActivity : AppCompatActivity() {
                     }
 
                     override fun onFailure(call: Call<Map<String, Any>>, t: Throwable) {
+                        loadingDialog.hide()
                         Toast.makeText(this@PaymentActivity, "Error: ${t.message}", Toast.LENGTH_SHORT).show()
                         resetButton()
                     }
@@ -153,6 +271,7 @@ class PaymentActivity : AppCompatActivity() {
             ApiClient.instance.checkoutPoin("Bearer $token", requestBody)
                 .enqueue(object : Callback<Map<String, Any>> {
                     override fun onResponse(call: Call<Map<String, Any>>, response: Response<Map<String, Any>>) {
+                        loadingDialog.hide()
                         if (response.isSuccessful) {
                             val kode = response.body()?.get("transaksi_id")?.toString()
                                 ?: "TRX-${System.currentTimeMillis()}"
@@ -166,6 +285,7 @@ class PaymentActivity : AppCompatActivity() {
                     }
 
                     override fun onFailure(call: Call<Map<String, Any>>, t: Throwable) {
+                        loadingDialog.hide()
                         Toast.makeText(this@PaymentActivity, "Error: ${t.message}", Toast.LENGTH_SHORT).show()
                         resetButton()
                     }
@@ -191,7 +311,7 @@ class PaymentActivity : AppCompatActivity() {
 
     private fun pindahKeHalamanSukses(trxId: String) {
         val intent = Intent(this, SuccessActivity::class.java)
-        intent.putExtra("TOTAL", totalHarga)
+        intent.putExtra("TOTAL", totalBayar) // Pakai totalBayar yang sudah didiskon
         intent.putExtra("TRX_ID", trxId)
         val sdf = SimpleDateFormat("dd MMM yyyy - HH.mm", Locale.getDefault())
         intent.putExtra("DATE", sdf.format(Date()))

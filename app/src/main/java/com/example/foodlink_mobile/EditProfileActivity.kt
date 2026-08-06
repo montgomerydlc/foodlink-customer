@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.ApiResponse
+import com.example.foodlink_mobile.utils.LoadingDialog
 import com.example.foodlink_mobile.utils.SessionManager
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -18,6 +19,7 @@ import retrofit2.Response
 class EditProfileActivity : AppCompatActivity() {
 
     private lateinit var sessionManager: SessionManager
+    private lateinit var loadingDialog: LoadingDialog
     private lateinit var etFullName: TextInputEditText
     private lateinit var etEmail: TextInputEditText
     private lateinit var etPhone: TextInputEditText // Tambahkan ini
@@ -29,6 +31,7 @@ class EditProfileActivity : AppCompatActivity() {
         setContentView(R.layout.activity_edit_profile)
 
         sessionManager = SessionManager(this)
+        loadingDialog = LoadingDialog(this)
 
         // 1. Inisialisasi View
         etFullName = findViewById(R.id.etFullName)
@@ -77,9 +80,11 @@ class EditProfileActivity : AppCompatActivity() {
         val passConfirm = if (password.isEmpty()) null else password
 
         // Pastikan di ApiClient.updateProfile Anda sudah menambahkan parameter phone
+        loadingDialog.show("Memperbarui profil...")
         ApiClient.instance.updateProfile(token, nama, gender, email, phone, passValue, passConfirm)
             .enqueue(object : Callback<ApiResponse> {
                 override fun onResponse(call: Call<ApiResponse>, response: Response<ApiResponse>) {
+                    loadingDialog.hide()
                     if (response.isSuccessful) {
                         val user = response.body()?.user
                         if (user != null) {
@@ -100,6 +105,7 @@ class EditProfileActivity : AppCompatActivity() {
                 }
 
                 override fun onFailure(call: Call<ApiResponse>, t: Throwable) {
+                    loadingDialog.hide()
                     Toast.makeText(this@EditProfileActivity, "Koneksi gagal: ${t.message}", Toast.LENGTH_SHORT).show()
                 }
             })

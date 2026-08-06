@@ -10,6 +10,7 @@ import com.example.foodlink_mobile.adapter.ProdukAdapter
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.Produk
 import com.example.foodlink_mobile.databinding.ActivityShopDetailBinding
+import com.example.foodlink_mobile.utils.LoadingDialog
 import com.example.foodlink_mobile.utils.SessionManager
 import retrofit2.Call
 import retrofit2.Callback
@@ -30,14 +31,16 @@ class ShopDetailActivity : AppCompatActivity() {
 
     private var mitraId: Int = 0
     private lateinit var sessionManager: SessionManager
+    private lateinit var loadingDialog: LoadingDialog
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityShopDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Inisialisasi SessionManager
+        // Inisialisasi SessionManager & LoadingDialog
         sessionManager = SessionManager(this)
+        loadingDialog = LoadingDialog(this)
 
         // Ambil Data Intent
         mitraId = intent.getIntExtra("MITRA_ID", 0)
@@ -71,12 +74,12 @@ class ShopDetailActivity : AppCompatActivity() {
             return
         }
 
-        // Tampilkan Loading (opsional, jika ada progress bar)
-        // binding.progressBar.visibility = View.VISIBLE
+        // Tampilkan Loading
+        loadingDialog.show("Memuat produk...")
 
         ApiClient.instance.getProdukByMitra("Bearer $token", mitraId).enqueue(object : Callback<List<Produk>> {
             override fun onResponse(call: Call<List<Produk>>, response: Response<List<Produk>>) {
-                // binding.progressBar.visibility = View.GONE
+                loadingDialog.hide()
 
                 if (response.isSuccessful) {
                     val listProduk = response.body() ?: emptyList()
@@ -97,7 +100,7 @@ class ShopDetailActivity : AppCompatActivity() {
             }
 
             override fun onFailure(call: Call<List<Produk>>, t: Throwable) {
-                // binding.progressBar.visibility = View.GONE
+                loadingDialog.hide()
                 Toast.makeText(this@ShopDetailActivity, "Error koneksi: ${t.message}", Toast.LENGTH_SHORT).show()
             }
         })

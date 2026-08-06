@@ -8,6 +8,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.ApiResponse
+import com.example.foodlink_mobile.utils.LoadingDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import retrofit2.Call
@@ -15,10 +16,15 @@ import retrofit2.Callback
 import retrofit2.Response
 
 class RegisterActivity : AppCompatActivity() {
+
+    private lateinit var loadingDialog: LoadingDialog
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_register)
+
+        loadingDialog = LoadingDialog(this)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -59,11 +65,12 @@ class RegisterActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            Toast.makeText(this, "Sedang memproses...", Toast.LENGTH_SHORT).show()
+            loadingDialog.show("Sedang mendaftar...")
 
             ApiClient.instance.register(nama, email, pass, passConfirm)
                 .enqueue(object : Callback<ApiResponse> {
                     override fun onResponse(call: Call<ApiResponse>, response: Response<ApiResponse>) {
+                        loadingDialog.hide()
                         if (response.isSuccessful) {
                             Toast.makeText(this@RegisterActivity, "Register Berhasil! Silakan login.", Toast.LENGTH_LONG).show()
                             finish()
@@ -74,6 +81,7 @@ class RegisterActivity : AppCompatActivity() {
                         }
                     }
                     override fun onFailure(call: Call<ApiResponse>, t: Throwable) {
+                        loadingDialog.hide()
                         Toast.makeText(this@RegisterActivity, "Error Jaringan: ${t.message}", Toast.LENGTH_LONG).show()
                     }
                 })

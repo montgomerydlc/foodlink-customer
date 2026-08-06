@@ -76,4 +76,9 @@ dependencies {
     // Midtrans SDK
     implementation(libs.midtrans.uikit)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.2")
+
+    // Markwon (Markdown)
+    implementation(libs.markwon.core)
+    implementation(libs.markwon.ext.tables)
+    implementation(libs.markwon.ext.strikethrough)
 }

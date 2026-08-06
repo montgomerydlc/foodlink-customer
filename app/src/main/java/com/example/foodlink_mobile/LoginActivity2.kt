@@ -13,6 +13,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.ApiResponse
+import com.example.foodlink_mobile.utils.LoadingDialog
 import com.example.foodlink_mobile.utils.SessionManager // Import SessionManager Anda
 import org.json.JSONObject
 import retrofit2.Call
@@ -22,14 +23,16 @@ import retrofit2.Response
 class LoginActivity2 : AppCompatActivity() {
 
     private lateinit var sessionManager: SessionManager
+    private lateinit var loadingDialog: LoadingDialog
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_login2)
 
-        // 1. Inisialisasi SessionManager
+        // 1. Inisialisasi SessionManager & LoadingDialog
         sessionManager = SessionManager(this)
+        loadingDialog = LoadingDialog(this)
 
         // Cek jika user sudah login sebelumnya, langsung ke Dashboard
         if (sessionManager.isLogin()) {
@@ -62,10 +65,11 @@ class LoginActivity2 : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            Toast.makeText(this, "Sedang login...", Toast.LENGTH_SHORT).show()
+            loadingDialog.show("Sedang login...")
 
             ApiClient.instance.login(email, password).enqueue(object : Callback<ApiResponse> {
                 override fun onResponse(call: Call<ApiResponse>, response: Response<ApiResponse>) {
+                    loadingDialog.hide()
                     if (response.isSuccessful) {
                         val apiResponse = response.body()
                         if (apiResponse != null) {
@@ -99,6 +103,7 @@ class LoginActivity2 : AppCompatActivity() {
                 }
 
                 override fun onFailure(call: Call<ApiResponse>, t: Throwable) {
+                    loadingDialog.hide()
                     Log.e("LoginFailure", "Network Error: ${t.message}")
                     Toast.makeText(this@LoginActivity2, "Gagal terhubung ke server.", Toast.LENGTH_LONG).show()
                 }

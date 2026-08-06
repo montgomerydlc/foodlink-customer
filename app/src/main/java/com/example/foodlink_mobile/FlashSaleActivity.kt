@@ -12,6 +12,7 @@ import com.example.foodlink_mobile.R
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.Produk
 import com.example.foodlink_mobile.ShopDetailActivity
+import com.example.foodlink_mobile.utils.LoadingDialog
 
 import retrofit2.Call
 import retrofit2.Callback
@@ -22,11 +23,13 @@ class FlashSaleActivity : AppCompatActivity() {
     private lateinit var rvFlashSale: RecyclerView
     private lateinit var btnBack: ImageView
     private lateinit var adapter: FlashSaleAdapter
+    private lateinit var loadingDialog: LoadingDialog
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_flash_sale)
 
+        loadingDialog = LoadingDialog(this)
         rvFlashSale = findViewById(R.id.rvFlashSale)
         val btnBack = findViewById<CardView>(R.id.btnBack)
 
@@ -57,8 +60,10 @@ class FlashSaleActivity : AppCompatActivity() {
     }
 
     private fun getFlashSaleData() {
+        loadingDialog.show("Memuat Flash Sale...")
         ApiClient.instance.getFlashSaleProduk().enqueue(object : Callback<List<Produk>> {
             override fun onResponse(call: Call<List<Produk>>, response: Response<List<Produk>>) {
+                loadingDialog.hide()
                 if (response.isSuccessful) {
                     val listProduk = response.body()
                     if (listProduk != null && listProduk.isNotEmpty()) {
@@ -72,6 +77,7 @@ class FlashSaleActivity : AppCompatActivity() {
             }
 
             override fun onFailure(call: Call<List<Produk>>, t: Throwable) {
+                loadingDialog.hide()
                 Toast.makeText(this@FlashSaleActivity, "Error: ${t.message}", Toast.LENGTH_SHORT).show()
             }
         })
