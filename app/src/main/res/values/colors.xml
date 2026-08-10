@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- ===== Warna lama: DIPERTAHANKAN =====
+         Masih dirujuk banyak layout XML. Menghapusnya akan membuat build gagal. -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="grey">#808080</color>
@@ -14,4 +16,40 @@
 
     <color name="error_red">#E63946</color>
     <color name="soft_red">#FFEBEE</color>
+
+    <!-- ===== Warna baru (UI Revamp) =====
+         Nilainya sama persis dengan Color.kt di Compose, supaya layar XML dan
+         layar Compose tidak terlihat berbeda selama masa migrasi.
+
+         green_primary #5CAB56 adalah warna yang selama ini ditulis
+         Color.parseColor("#5CAB56") di DashboardActivity.kt:21 dan
+         HomeFragment.kt:122 — sekarang jadi resource. -->
+
+    <!-- Brand -->
+    <color name="green_primary">#5CAB56</color>
+    <color name="green_container">#E8F5E9</color>
+
+    <!-- Netral (terang) -->
+    <color name="surface_dim">#F5F5F5</color>
+    <color name="surface_variant">#EEEEEE</color>
+    <color name="outline_soft">#E0E0E0</color>
+
+    <!-- Teks (terang) -->
+    <color name="text_primary">#212121</color>
+    <color name="text_tertiary">#9E9E9E</color>
+
+    <!-- Semantik -->
+    <color name="expiry_orange">#FF3D00</color>
+    <color name="warning_amber">#FFA000</color>
+
+    <!-- Netral (gelap) -->
+    <color name="surface_dark">#121212</color>
+    <color name="surface_dim_dark">#1E1E1E</color>
+    <color name="surface_variant_dark">#2A2A2A</color>
+    <color name="text_primary_dark">#ECECEC</color>
+    <color name="text_secondary_dark">#B0B0B0</color>
+    <color name="green_primary_dark">#7CC576</color>
+    <color name="on_primary_dark">#0B2A0B</color>
+    <color name="primary_container_dark">#2E4D2A</color>
+    <color name="error_red_dark">#E57373</color>
 </resources>

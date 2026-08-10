@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose) // Wajib sejak Kotlin 2.0: compiler Compose jadi plugin terpisah
     id("kotlin-parcelize") // <--- TAMBAHAN PENTING (Agar @Parcelize bisa jalan)
 }
 
@@ -31,7 +32,8 @@ android {
     }
 
     buildFeatures {
-        viewBinding = true
+        // viewBinding dimatikan: res/layout sudah kosong, seluruh layar memakai Compose.
+        compose = true
     }
 
     compileOptions {
@@ -54,6 +56,37 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 
+    // ============================================================
+    // JETPACK COMPOSE (UI Revamp)
+    // BOM menyamakan versi semua artefak Compose -> tidak ada konflik versi.
+    // ============================================================
+    val composeBom = platform(libs.androidx.compose.bom)
+    implementation(composeBom)
+    androidTestImplementation(composeBom)
+
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
+
+    // Coil: image loader dengan crossfade bawaan (menggantikan Glide secara bertahap)
+    implementation(libs.coil.compose)
+
+    // Lottie: slot animasi JSON. Aktif begitu file .json ditaruh di res/raw
+    implementation(libs.lottie.compose)
+
+    // RecyclerView sudah dihapus dari daftar ini: setelah AiChat pindah ke Compose,
+    // tidak ada satu pun file yang meng-import androidx.recyclerview. Midtrans UIKit
+    // masih memakainya secara internal dan membawanya sendiri secara transitif.
+
     // Retrofit & GSON
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
@@ -62,16 +95,10 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
 
-    // Glide (Gambar)
-    implementation("com.github.bumptech.glide:glide:4.16.0")
-
     // Lifecycle & Activity
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.3")
     implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.8.3")
     implementation("androidx.activity:activity-ktx:1.9.0")
-
-    // Swipe Refresh
-    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
 
     // Midtrans SDK
     implementation(libs.midtrans.uikit)

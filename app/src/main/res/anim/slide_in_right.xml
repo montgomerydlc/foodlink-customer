@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Layar BARU masuk dari kanan. Dipakai saat startActivity(). -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@interpolator/motion_emphasized_decelerate">
+
+    <translate
+        android:fromXDelta="100%p"
+        android:toXDelta="0"
+        android:duration="260" />
+
+    <!-- Fade ikut serta agar layar tidak terasa seperti "papan" yang digeser.
+         Mulai dari 0.6, bukan 0: layar baru sudah cukup terlihat sejak awal
+         sehingga transisi terasa cepat, bukan lambat. -->
+    <alpha
+        android:fromAlpha="0.6"
+        android:toAlpha="1.0"
+        android:duration="200" />
+</set>

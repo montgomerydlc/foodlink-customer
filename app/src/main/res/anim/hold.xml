@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Layar diam di tempat. Dipakai sebagai PASANGAN dari animasi lain.
+
+  Contoh: saat bottom-nav berpindah tab, layar lama cukup fade keluar sementara
+  layar baru fade masuk — tidak ada yang perlu bergeser. Tanpa anim "hold" ini,
+  Android akan memakai animasi default yang justru merusak komposisi.
+-->
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+    <alpha
+        android:fromAlpha="1.0"
+        android:toAlpha="1.0"
+        android:duration="240" />
+</set>

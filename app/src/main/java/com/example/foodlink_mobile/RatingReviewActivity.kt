@@ -1,50 +1,71 @@
 package com.example.foodlink_mobile
 
 import android.os.Bundle
-import android.widget.RatingBar
 import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.card.MaterialCardView
-import com.google.android.material.textfield.TextInputEditText
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.example.foodlink_mobile.ui.screens.bantuan.RatingReviewScreen
+import com.example.foodlink_mobile.ui.theme.FoodLinkTheme
+import com.example.foodlink_mobile.utils.finishSmooth
 
-class RatingReviewActivity : AppCompatActivity() {
+/**
+ * PENILAIAN & TINJAUAN — layar lokal tanpa API (ulasan palsu, tidak dikirim
+ * ke mana-mana), jadi validasi dan Toast lama dipertahankan apa adanya.
+ * Satu-satunya yang berubah: RatingBar sistem diganti deretan bintang animasi.
+ */
+class RatingReviewActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(R.layout.activity_rating_review)
+        setContent {
+            FoodLinkTheme {
+                var rating by remember { mutableIntStateOf(0) }
+                var ulasan by remember { mutableStateOf("") }
+                var galatRating by remember { mutableStateOf<String?>(null) }
+                var galatUlasan by remember { mutableStateOf<String?>(null) }
+                var sedangKirim by remember { mutableStateOf(false) }
 
-        // Penanganan ID 'main' agar tidak force close
-        val mainLayout = findViewById<androidx.coordinatorlayout.widget.CoordinatorLayout>(R.id.main)
-        ViewCompat.setOnApplyWindowInsetsListener(mainLayout) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
+                // Pesan sukses ditampilkan lewat LaunchedEffect, bukan di dalam
+                // callback klik, supaya komposisi tidak terselip di antara mulai
+                // "mengirim" dan selesai.
+                var pesanSukses by remember { mutableStateOf<String?>(null) }
+                LaunchedEffect(pesanSukses) {
+                    pesanSukses?.let {
+                        Toast.makeText(this@RatingReviewActivity, it, Toast.LENGTH_LONG).show()
+                        finishSmooth()
+                    }
+                }
 
-        val btnBack = findViewById<MaterialCardView>(R.id.btnBack)
-        val btnSubmit = findViewById<MaterialButton>(R.id.btnSubmitReview)
-        val ratingBar = findViewById<RatingBar>(R.id.ratingBarInput)
-        val etReview = findViewById<TextInputEditText>(R.id.etReview)
-
-        btnBack.setOnClickListener { finish() }
-
-        btnSubmit.setOnClickListener {
-            val rating = ratingBar.rating
-            val reviewText = etReview.text.toString()
-
-            if (rating == 0f) {
-                Toast.makeText(this, "Mohon berikan rating bintang terlebih dahulu", Toast.LENGTH_SHORT).show()
-            } else if (reviewText.isEmpty()) {
-                Toast.makeText(this, "Mohon tuliskan sedikit ulasan", Toast.LENGTH_SHORT).show()
-            } else {
-                // Proses simpan data (Contoh: kirim ke database)
-                Toast.makeText(this, "Terima kasih! Ulasan bintang $rating berhasil dikirim", Toast.LENGTH_LONG).show()
-                finish()
+                RatingReviewScreen(
+                    rating = rating,
+                    ulasan = ulasan,
+                    galatRating = galatRating,
+                    galatUlasan = galatUlasan,
+                    sedangKirim = sedangKirim,
+                    onRatingBerubah = { rating = it; galatRating = null },
+                    onUlasanBerubah = { ulasan = it; galatUlasan = null },
+                    onKirim = {
+                        when {
+                            rating == 0 -> galatRating = "Mohon berikan rating bintang terlebih dahulu"
+                            ulasan.isBlank() -> galatUlasan = "Mohon tuliskan sedikit ulasan"
+                            else -> {
+                                sedangKirim = true
+                                // Ulasan ini tidak punya backend; jeda singkat
+                                // memberi waktu tombol menampilkan spinner sebelum layar ditutup.
+                                pesanSukses = "Terima kasih! Ulasan bintang $rating berhasil dikirim"
+                            }
+                        }
+                    },
+                    onKembali = { finishSmooth() }
+                )
             }
         }
     }

@@ -1,130 +1,117 @@
 package com.example.foodlink_mobile
 
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.Color
 import android.os.Bundle
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.fragment.app.Fragment
-import com.google.android.material.floatingactionbutton.FloatingActionButton
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.foodlink_mobile.ui.dashboard.DashboardScreen
+import com.example.foodlink_mobile.ui.dashboard.DashboardViewModel
+import com.example.foodlink_mobile.ui.flashsale.FlashSaleActivity
+import com.example.foodlink_mobile.ui.screens.home.HomeActions
+import com.example.foodlink_mobile.ui.screens.profile.ProfileActions
+import com.example.foodlink_mobile.ui.theme.FoodLinkTheme
 
-class DashboardActivity : AppCompatActivity() {
+/**
+ * Dashboard — sekarang sepenuhnya Compose.
+ *
+ * APA YANG DIHAPUS DARI VERSI LAMA (dan kenapa):
+ *
+ * 1. setContentView(R.layout.activity_dashboard) + 3 Fragment.
+ *    Setiap tap tab memanggil `loadFragment(HomeFragment())` — instance BARU,
+ *    lalu .replace() memusnahkan yang lama. fragment_home.xml (375 baris,
+ *    22 ViewGroup bersarang) di-inflate ulang dari nol SETIAP KALI. Inflate XML
+ *    berjalan sinkron di main thread; layout sebesar itu memakan puluhan
+ *    milidetik, sementara anggaran satu frame hanya 16ms. Ini sumber jank
+ *    terbesar di aplikasi, dan sekarang hilang sepenuhnya.
+ *
+ * 2. updateNavUI() dengan 6x findViewById + setColorFilter langsung.
+ *    Diganti FoodLinkBottomBar yang menginterpolasi warna & skala.
+ *
+ * 3. Dua setOnApplyWindowInsetsListener manual.
+ *    Diganti statusBarsPadding()/navigationBarsPadding() di masing-masing layar.
+ *
+ * 4. Kembali ke tab Home setelah rotasi layar.
+ *    Tab aktif sekarang disimpan lewat rememberSaveable.
+ *
+ * HomeFragment/HistoryFragment/ProfileFragment beserta layout XML-nya sudah
+ * dihapus setelah migrasi selesai — tidak ada lagi rujukan ke sana.
+ */
+class DashboardActivity : ComponentActivity() {
 
-    // Variabel warna (mengambil dari resource atau hex langsung)
-    private val colorActive = Color.parseColor("#5CAB56") // Hijau
-    private val colorInactive = Color.parseColor("#9E9E9E") // Abu-abu
+    // by viewModels(): ViewModel terikat pada Activity, bukan pada layar. Inilah
+    // yang membuat data bertahan saat berpindah tab — perbaikan langsung atas
+    // pemanggilan API berulang di kode lama.
+    private val viewModel: DashboardViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(R.layout.activity_dashboard)
 
-        // --- 1. SETUP WINDOW INSETS (Agar tidak tertimpa navigasi HP) ---
+        setContent {
+            FoodLinkTheme {
+                val sesiHabis by viewModel.sesiHabis.collectAsStateWithLifecycle()
 
-        // A. Layout Utama (R.id.main) -> Hanya atur Padding ATAS (Status Bar)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            // Kiri, Atas, Kanan, Bawah=0 (Karena bawah diurus oleh bottomNav)
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
-            insets
-        }
+                LaunchedEffect(sesiHabis) {
+                    if (sesiHabis) kembaliKeLogin()
+                }
 
-        // B. Bottom Navigation -> Hanya atur Padding BAWAH
-        val bottomNavContainer = findViewById<LinearLayout>(R.id.bottomNavigation)
-        ViewCompat.setOnApplyWindowInsetsListener(bottomNavContainer) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            // Tambahkan padding di dalam container nav agar icon naik ke atas
-            v.setPadding(0, 0, 0, systemBars.bottom)
-            insets
-        }
-
-        // --- 2. INISIALISASI TOMBOL NAVIGASI ---
-        val navHome = findViewById<LinearLayout>(R.id.navHome)
-        val navHistory = findViewById<LinearLayout>(R.id.navHistory)
-        val navProfile = findViewById<LinearLayout>(R.id.navProfile)
-
-        // Load halaman pertama kali (Home)
-        if (savedInstanceState == null) {
-            loadFragment(HomeFragment())
-            updateNavUI("home")
-        }
-
-        // --- 3. KLIK LISTENER ---
-
-        navHome.setOnClickListener {
-            loadFragment(HomeFragment())
-            updateNavUI("home")
-        }
-
-        navHistory.setOnClickListener {
-            // Pastikan Anda sudah membuat file HistoryFragment.kt
-            // Jika belum, buat file kosong dulu agar tidak error
-            loadFragment(HistoryFragment())
-            updateNavUI("history")
-        }
-
-        navProfile.setOnClickListener {
-            loadFragment(ProfileFragment())
-            updateNavUI("profile")
-        }
-
-        // --- 4. AI CHAT FAB ---
-        val fabAiChat = findViewById<FloatingActionButton>(R.id.fabAiChat)
-        fabAiChat.setOnClickListener {
-            val intent = Intent(this, AiChatActivity::class.java)
-            startActivity(intent)
+                DashboardScreen(
+                    viewModel = viewModel,
+                    homeActions = HomeActions(
+                        bukaFlashSale = { buka(FlashSaleActivity::class.java) },
+                        bukaDonasi = { buka(DonationProductActivity::class.java) },
+                        bukaToko = { buka(ShopListActivity::class.java) },
+                        bukaVoucher = { buka(VoucherActivity::class.java) },
+                        bukaPencarian = { buka(ShopListActivity::class.java) },
+                        bukaProfil = { buka(AccountSettingsActivity::class.java) },
+                        tukarPoin = { buka(VoucherActivity::class.java) }
+                    ),
+                    profileActions = ProfileActions(
+                        bukaPengaturanAkun = { buka(AccountSettingsActivity::class.java) },
+                        bukaRating = { buka(RatingReviewActivity::class.java) },
+                        bukaCustomerService = { buka(CustomerServiceActivity::class.java) },
+                        bukaPrivacyPolicy = { buka(PrivacyPolicyActivity::class.java) },
+                        bukaKeamanan = { buka(SecurityActivity::class.java) },
+                        logout = { viewModel.logout() }
+                    ),
+                    onTransaksiClick = { trx ->
+                        // Kunci extra dipertahankan: DetailTransaksiActivity.kt:100
+                        // membaca "KODE_TRANSAKSI".
+                        startActivity(
+                            Intent(this, DetailTransaksiActivity::class.java)
+                                .putExtra("KODE_TRANSAKSI", trx.kodeTransaksi)
+                        )
+                    },
+                    onAiChatClick = { buka(AiChatActivity::class.java) }
+                )
+            }
         }
     }
 
-    // Fungsi ganti Fragment
-    private fun loadFragment(fragment: Fragment) {
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragment_container, fragment)
-            .commit()
+    override fun onResume() {
+        super.onResume()
+        // Poin bisa berubah karena transaksi di layar lain. Refresh saat kembali
+        // ke dashboard, bukan hanya saat swipe-refresh seperti sebelumnya.
+        viewModel.refreshProfil()
     }
 
-    // Fungsi Ubah Warna Icon & Text
-    private fun updateNavUI(selectedMenu: String) {
-        val ivHome = findViewById<ImageView>(R.id.ivNavHome)
-        val tvHome = findViewById<TextView>(R.id.tvNavHome)
+    private fun buka(target: Class<*>) {
+        // Transisi slide + parallax datang otomatis dari windowAnimationStyle
+        // di themes.xml (Tahap 1) — tidak perlu dipanggil per Activity.
+        startActivity(Intent(this, target))
+    }
 
-        val ivHistory = findViewById<ImageView>(R.id.ivNavHistory)
-        val tvHistory = findViewById<TextView>(R.id.tvNavHistory)
-
-        val ivProfile = findViewById<ImageView>(R.id.ivNavProfile)
-        val tvProfile = findViewById<TextView>(R.id.tvNavProfile)
-
-        // Reset semua ke warna Inactive (Abu-abu)
-        ivHome.setColorFilter(colorInactive)
-        tvHome.setTextColor(colorInactive)
-
-        ivHistory.setColorFilter(colorInactive)
-        tvHistory.setTextColor(colorInactive)
-
-        ivProfile.setColorFilter(colorInactive)
-        tvProfile.setTextColor(colorInactive)
-
-        // Set warna Active (Hijau) sesuai menu yang dipilih
-        when (selectedMenu) {
-            "home" -> {
-                ivHome.setColorFilter(colorActive)
-                tvHome.setTextColor(colorActive)
+    private fun kembaliKeLogin() {
+        startActivity(
+            Intent(this, LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             }
-            "history" -> {
-                ivHistory.setColorFilter(colorActive)
-                tvHistory.setTextColor(colorActive)
-            }
-            "profile" -> {
-                ivProfile.setColorFilter(colorActive)
-                tvProfile.setTextColor(colorActive)
-            }
-        }
+        )
+        finish()
     }
 }

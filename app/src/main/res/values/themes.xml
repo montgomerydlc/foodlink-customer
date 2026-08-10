@@ -1,9 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+
+    <!--
+      TEMA APLIKASI
+
+      SEBELUMNYA: file ini benar-benar kosong — hanya <style parent="..."/> tanpa
+      satu pun <item>. Akibatnya:
+        - Tidak ada warna brand; setiap layar hardcode #5CAB56 sendiri-sendiri
+        - Tidak ada windowAnimationStyle -> SEMUA perpindahan Activity POTONG
+        - Tidak ada windowBackground -> muncul kilatan putih saat Activity dibuka
+
+      SEKARANG: satu tema mengatur warna + motion untuk seluruh Activity XML.
+    -->
     <style name="Base.Theme.FoodLink_Mobile" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+
+        <!-- ===== WARNA (disamakan dengan Color.kt di Compose) ===== -->
+        <item name="colorPrimary">@color/green_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/green_container</item>
+        <item name="colorOnPrimaryContainer">@color/brand_green</item>
+        <item name="colorSecondary">@color/brand_green</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorSurfaceVariant">@color/surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorError">@color/error_red</item>
+        <item name="android:colorBackground">@color/surface_dim</item>
+
+        <!--
+          Menghilangkan kilatan putih saat Activity dibuka.
+          Window digambar duluan sebelum layout siap; tanpa ini warnanya putih
+          terang lalu berubah — terbaca sebagai "kedipan" yang membuat aplikasi
+          terasa murah.
+        -->
+        <item name="android:windowBackground">@color/surface_dim</item>
+
+        <!-- ===== MOTION (berlaku ke SEMUA Activity sekaligus) ===== -->
+        <!--
+          Ini kunci efisiensinya: cukup satu baris di sini, dan ke-19 Activity
+          langsung punya transisi slide+parallax. Tidak perlu memanggil
+          overridePendingTransition satu per satu di tiap file.
+        -->
+        <item name="android:windowAnimationStyle">@style/Animation.FoodLink.Activity</item>
+
+        <!-- Aktifkan animasi konten window (dibutuhkan shared element transition) -->
+        <item name="android:windowContentTransitions">true</item>
+
+        <!-- ===== STATUS BAR ===== -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+
+        <!-- ===== BENTUK (disamakan dengan Shape.kt) ===== -->
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.FoodLink.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.FoodLink.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.FoodLink.Large</item>
+
+        <!-- Gaya bottom sheet dengan sudut membulat + animasi -->
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.FoodLink.BottomSheet</item>
     </style>
 
     <style name="Theme.FoodLink_Mobile" parent="Base.Theme.FoodLink_Mobile" />
+
+    <!--
+      Tema khusus layar modal (AiChat, Success, Payment).
+      Layar yang bersifat "muncul di atas" lebih cocok memakai fade+scale
+      daripada slide — slide menyiratkan perpindahan menyamping dalam hierarki,
+      sedangkan modal muncul dari kedalaman.
+    -->
+    <style name="Theme.FoodLink_Mobile.Modal">
+        <item name="android:windowAnimationStyle">@style/Animation.FoodLink.Modal</item>
+    </style>
+
+    <!-- ===================== ANIMASI ===================== -->
+
+    <style name="Animation.FoodLink.Activity" parent="@android:style/Animation.Activity">
+        <!-- Saat membuka layar baru -->
+        <item name="android:activityOpenEnterAnimation">@anim/slide_in_right</item>
+        <item name="android:activityOpenExitAnimation">@anim/slide_out_left</item>
+        <!-- Saat menekan back -->
+        <item name="android:activityCloseEnterAnimation">@anim/slide_in_left</item>
+        <item name="android:activityCloseExitAnimation">@anim/slide_out_right</item>
+    </style>
+
+    <style name="Animation.FoodLink.Modal" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/fade_scale_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/hold</item>
+        <item name="android:activityCloseExitAnimation">@anim/fade_scale_out</item>
+    </style>
+
+    <!-- ===================== BENTUK ===================== -->
+
+    <style name="ShapeAppearance.FoodLink.Small" parent="ShapeAppearance.Material3.SmallComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">10dp</item>
+    </style>
+
+    <style name="ShapeAppearance.FoodLink.Medium" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">14dp</item>
+    </style>
+
+    <style name="ShapeAppearance.FoodLink.Large" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">20dp</item>
+    </style>
+
+    <!-- ===================== BOTTOM SHEET ===================== -->
+
+    <style name="ThemeOverlay.FoodLink.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.FoodLink.BottomSheet</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Widget.FoodLink.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="shapeAppearance">@style/ShapeAppearance.FoodLink.BottomSheet</item>
+        <item name="backgroundTint">@color/white</item>
+        <!-- behavior_fitToContents=true membuat sheet berhenti pas di tinggi
+             kontennya, tidak melompat ke setengah layar. -->
+        <item name="behavior_fitToContents">true</item>
+        <item name="behavior_skipCollapsed">true</item>
+    </style>
+
+    <style name="ShapeAppearance.FoodLink.BottomSheet" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <!-- Hanya sudut atas yang membulat; bagian bawah menempel ke tepi layar -->
+        <item name="cornerSizeTopLeft">20dp</item>
+        <item name="cornerSizeTopRight">20dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
 </resources>

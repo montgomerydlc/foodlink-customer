@@ -1,120 +1,55 @@
 package com.example.foodlink_mobile
 
-import android.content.Intent // <--- Pastikan import ini ada
+import android.content.Intent
 import android.os.Bundle
-import android.view.View
-import android.widget.EditText
-import android.widget.ProgressBar
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import androidx.cardview.widget.CardView
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.example.foodlink_mobile.adapter.MitraAdapter
-import com.example.foodlink_mobile.api.ApiClient
-import com.example.foodlink_mobile.data.Mitra
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.foodlink_mobile.ui.screens.shoplist.ShopListScreen
+import com.example.foodlink_mobile.ui.screens.shoplist.ShopListViewModel
+import com.example.foodlink_mobile.ui.theme.FoodLinkTheme
+import com.example.foodlink_mobile.utils.finishSmooth
 
-import com.example.foodlink_mobile.utils.SessionManager
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+/**
+ * Daftar Toko — sekarang layar Compose.
+ *
+ * Ekstra intent ke ShopDetailActivity dipertahankan persis: MITRA_ID sebagai Int
+ * (id di model Mitra bertipe Long, jadi .toInt() tetap dipakai seperti kode lama)
+ * dan MITRA_NAME sebagai String.
+ */
+class ShopListActivity : ComponentActivity() {
 
-class ShopListActivity : AppCompatActivity() {
-
-    // View Components
-    private lateinit var btnBack: CardView
-    private lateinit var btnFilter: CardView
-    private lateinit var etSearch: EditText
-    private lateinit var rvShopList: RecyclerView
-    private lateinit var progressBar: ProgressBar
-
-    // Logic Components
-    private lateinit var adapter: MitraAdapter
-    private lateinit var sessionManager: SessionManager
+    private val viewModel: ShopListViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_shop_list)
+        enableEdgeToEdge()
 
-        // 1. Inisialisasi Session Manager
-        sessionManager = SessionManager(this)
+        viewModel.muat()
 
-        // 2. Inisialisasi View
-        btnBack = findViewById(R.id.btnBack)
-        btnFilter = findViewById(R.id.btnFilter)
-        etSearch = findViewById(R.id.etSearchShop)
-        rvShopList = findViewById(R.id.rvShopList)
-        progressBar = findViewById(R.id.progressBarShop)
+        setContent {
+            FoodLinkTheme {
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                val kueri by viewModel.kueri.collectAsStateWithLifecycle()
 
-        // 3. Setup RecyclerView & Adapter (PERBAIKAN DISINI)
-        rvShopList.layoutManager = LinearLayoutManager(this)
-
-        // --- BAGIAN YANG DIUBAH ---
-        // Kita tambahkan kurung kurawal { } untuk menangani klik
-        adapter = MitraAdapter(arrayListOf()) { mitraTerpilih ->
-
-            // Logika saat toko diklik -> Pindah ke ShopDetailActivity
-            val intent = Intent(this@ShopListActivity, ShopDetailActivity::class.java)
-
-            // Pastikan nama variabel 'mitraId' atau 'id' sesuai dengan Model Mitra.kt Anda
-            // Contoh: mitraTerpilih.mitraId atau mitraTerpilih.id
-            intent.putExtra("MITRA_ID", mitraTerpilih.id.toInt())
-            intent.putExtra("MITRA_NAME", mitraTerpilih.nama)
-
-            startActivity(intent)
-        }
-        // ---------------------------
-
-        rvShopList.adapter = adapter
-
-        // 4. Logic Tombol Back
-        btnBack.setOnClickListener {
-            finish()
-        }
-
-        // 5. Logic Tombol Filter
-        btnFilter.setOnClickListener {
-            Toast.makeText(this, "Fitur filter belum tersedia", Toast.LENGTH_SHORT).show()
-        }
-
-        // 6. Ambil Data dari API
-        fetchMitraData()
-    }
-
-    // ... (Fungsi fetchMitraData di bawahnya TIDAK PERLU DIUBAH, sudah benar) ...
-
-    private fun fetchMitraData() {
-        val token = sessionManager.getToken()
-        if (token == null) {
-            Toast.makeText(this, "Silakan login kembali", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        progressBar.visibility = View.VISIBLE
-
-        ApiClient.instance.getMitra("Bearer $token").enqueue(object : Callback<List<Mitra>> {
-            override fun onResponse(call: Call<List<Mitra>>, response: Response<List<Mitra>>) {
-                progressBar.visibility = View.GONE
-
-                if (response.isSuccessful) {
-                    val listMitra = response.body()
-                    if (!listMitra.isNullOrEmpty()) {
-                        // Ini akan memanggil fun setData di adapter
-                        adapter.setData(listMitra)
-                    } else {
-                        Toast.makeText(this@ShopListActivity, "Belum ada toko terdaftar", Toast.LENGTH_SHORT).show()
+                ShopListScreen(
+                    state = state,
+                    kueri = kueri,
+                    onKueriChange = viewModel::cari,
+                    onRetry = { viewModel.muat(paksa = true) },
+                    onBack = { finishSmooth() },
+                    onItemClick = { mitra ->
+                        startActivity(
+                            Intent(this, ShopDetailActivity::class.java)
+                                .putExtra("MITRA_ID", mitra.id.toInt())
+                                .putExtra("MITRA_NAME", mitra.nama)
+                        )
                     }
-                } else {
-                    val errorCode = response.code()
-                    val errorMsg = response.message()
-                    Toast.makeText(this@ShopListActivity, "Gagal: $errorCode - $errorMsg", Toast.LENGTH_LONG).show()
-                }
+                )
             }
-
-            override fun onFailure(call: Call<List<Mitra>>, t: Throwable) {
-                progressBar.visibility = View.GONE
-                Toast.makeText(this@ShopListActivity, "Koneksi error: ${t.message}", Toast.LENGTH_SHORT).show()
-            }
-        })
+        }
     }
 }

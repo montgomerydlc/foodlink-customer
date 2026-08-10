@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Kurva "emphasized accelerate" — untuk elemen yang KELUAR layar.
+  Sama dengan Motion.EmphasizedAccelerate di Compose (0.3, 0.0, 0.8, 0.15).
+
+  Mempercepat di akhir agar elemen cepat hilang: user tidak perlu menunggu
+  sesuatu yang sudah tidak relevan. Ini yang membuat navigasi terasa responsif.
+-->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:controlX1="0.3"
+    android:controlY1="0.0"
+    android:controlX2="0.8"
+    android:controlY2="0.15" />

@@ -1,29 +1,35 @@
 package com.example.foodlink_mobile
 
 import android.os.Bundle
-import android.view.View
-import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.card.MaterialCardView
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import com.example.foodlink_mobile.ui.screens.bantuan.PrivacyPolicyScreen
+import com.example.foodlink_mobile.ui.theme.FoodLinkTheme
+import com.example.foodlink_mobile.utils.finishSmooth
 
-class PrivacyPolicyActivity : AppCompatActivity() {
+/**
+ * Privasi & Keamanan — sekarang Compose.
+ *
+ * MENGGANTIKAN: activity_privacy_policy.xml.
+ *
+ * PERILAKU DIPERTAHANKAN: tombol kembali dan "Selesaikan & Setuju" sama-sama
+ * menutup layar, persis seperti sebelumnya (versi lama menyisakan komentar
+ * "Logika simpan persetujuan jika diperlukan" — tidak ada logika yang hilang).
+ */
+class PrivacyPolicyActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_privacy_policy)
+        enableEdgeToEdge()
 
-        val btnBack = findViewById<MaterialCardView>(R.id.btnBack)
-        val btnSelesai = findViewById<MaterialButton>(R.id.btnSelesai)
-
-        btnBack.setOnClickListener {
-            // Animasi transisi keluar
-            finish()
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.slide_out_right)
-        }
-
-        btnSelesai.setOnClickListener {
-            // Logika simpan persetujuan jika diperlukan
-            finish()
+        setContent {
+            FoodLinkTheme {
+                PrivacyPolicyScreen(
+                    onKembali = { finishSmooth() },
+                    onSetuju = { finishSmooth() }
+                )
+            }
         }
     }
 }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Layar SAAT INI keluar ke kanan saat back ditekan.
+  Pakai kurva accelerate: makin ke akhir makin cepat, jadi layar cepat
+  menyingkir dan user langsung melihat tujuannya.
+-->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@interpolator/motion_emphasized_accelerate">
+
+    <translate
+        android:fromXDelta="0"
+        android:toXDelta="100%p"
+        android:duration="240" />
+
+    <alpha
+        android:fromAlpha="1.0"
+        android:toAlpha="0.6"
+        android:duration="240" />
+</set>

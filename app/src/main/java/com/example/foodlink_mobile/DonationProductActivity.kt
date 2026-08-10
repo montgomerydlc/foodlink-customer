@@ -2,87 +2,53 @@ package com.example.foodlink_mobile
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.ImageView
-import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
-import androidx.cardview.widget.CardView
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.example.foodlink_mobile.api.ApiClient
-import com.example.foodlink_mobile.data.Produk
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.foodlink_mobile.ui.screens.katalog.KatalogScreen
+import com.example.foodlink_mobile.ui.screens.katalog.KatalogTipe
+import com.example.foodlink_mobile.ui.screens.katalog.KatalogViewModel
+import com.example.foodlink_mobile.ui.theme.FoodLinkTheme
+import com.example.foodlink_mobile.utils.finishSmooth
 
-import com.example.foodlink_mobile.ui.donation.DonationProductAdapter
-import com.example.foodlink_mobile.utils.LoadingDialog
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
-import kotlin.collections.isNotEmpty
+/**
+ * Produk Donasi — sekarang layar Compose.
+ *
+ * Memakai KatalogScreen dan KatalogViewModel yang sama dengan Flash Sale;
+ * hanya tipe sumber datanya yang berbeda.
+ */
+class DonationProductActivity : ComponentActivity() {
 
-class DonationProductActivity : AppCompatActivity() {
-
-    private lateinit var rvDonationProduct: RecyclerView
-    private lateinit var btnBack: ImageView
-    private lateinit var adapter: DonationProductAdapter
-    private lateinit var loadingDialog: LoadingDialog
+    private val viewModel: KatalogViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_donation_product)
+        enableEdgeToEdge()
 
-        loadingDialog = LoadingDialog(this)
-        rvDonationProduct = findViewById(R.id.rvDonationProduct)
-        val btnBack = findViewById<CardView>(R.id.btnBack)
+        viewModel.muat(KatalogTipe.Donasi)
 
-        setupRecyclerView()
-        getDonationData()
+        setContent {
+            FoodLinkTheme {
+                val state by viewModel.state.collectAsStateWithLifecycle()
 
-        btnBack.setOnClickListener { finish() }
-    }
-
-    private fun setupRecyclerView() {
-        // PERUBAHAN: Menambahkan logika klik di sini
-        adapter = DonationProductAdapter(this, arrayListOf()) { produk ->
-
-            // 1. Buat Intent ke ShopDetailActivity
-            val intent = Intent(this, ShopDetailActivity::class.java)
-
-            // 2. Masukkan Data yang dibutuhkan oleh ShopDetailActivity
-            // Pastikan key-nya SAMA PERSIS dengan di ShopDetailActivity ("MITRA_ID", "MITRA_NAME")
-            intent.putExtra("MITRA_ID", produk.mitraId)
-            intent.putExtra("MITRA_NAME", produk.namaToko ?: "Detail Toko")
-
-            // 3. Jalankan
-            startActivity(intent)
-        }
-
-        rvDonationProduct.layoutManager = GridLayoutManager(this, 2)
-        rvDonationProduct.adapter = adapter
-    }
-
-    private fun getDonationData() {
-        loadingDialog.show("Memuat data...")
-        ApiClient.instance.getDonationData().enqueue(object : Callback<List<Produk>> {
-            override fun onResponse(call: Call<List<Produk>>, response: Response<List<Produk>>) {
-                loadingDialog.hide()
-                if (response.isSuccessful) {
-                    val listProduk = response.body()
-                    if (listProduk != null && listProduk.isNotEmpty()) {
-                        adapter.updateData(listProduk)
-                    } else {
-                        Toast.makeText(this@DonationProductActivity, "Belum ada produk Gratis", Toast.LENGTH_SHORT).show()
+                KatalogScreen(
+                    judul = "Produk Gratis",
+                    state = state,
+                    pesanKosong = "Belum ada produk Gratis",
+                    onBack = { finishSmooth() },
+                    onRetry = { viewModel.muatUlang() },
+                    onItemClick = { produk ->
+                        startActivity(
+                            Intent(this, ShopDetailActivity::class.java)
+                                .putExtra("MITRA_ID", produk.mitraId)
+                                .putExtra("MITRA_NAME", produk.namaToko ?: "Detail Toko")
+                        )
                     }
-                } else {
-                    Toast.makeText(this@DonationProductActivity, "Gagal memuat data", Toast.LENGTH_SHORT).show()
-                }
+                )
             }
-
-            override fun onFailure(call: Call<List<Produk>>, t: Throwable) {
-                loadingDialog.hide()
-                Toast.makeText(this@DonationProductActivity, "Error: ${t.message}", Toast.LENGTH_SHORT).show()
-            }
-        })
+        }
     }
 }

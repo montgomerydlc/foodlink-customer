@@ -1,7 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!--
+      Tema gelap. Nilainya mengikuti DarkColors di Theme.kt (Compose) agar
+      layar XML dan layar Compose tetap konsisten selama masa migrasi.
+
+      Catatan: seluruh style animasi & bentuk diwarisi dari values/themes.xml,
+      jadi motion tetap sama persis di kedua mode.
+    -->
     <style name="Base.Theme.FoodLink_Mobile" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+
+        <item name="colorPrimary">@color/green_primary_dark</item>
+        <item name="colorOnPrimary">@color/on_primary_dark</item>
+        <item name="colorPrimaryContainer">@color/primary_container_dark</item>
+        <item name="colorOnPrimaryContainer">@color/soft_green</item>
+        <item name="colorSecondary">@color/green_primary_dark</item>
+        <item name="colorSurface">@color/surface_dim_dark</item>
+        <item name="colorOnSurface">@color/text_primary_dark</item>
+        <item name="colorSurfaceVariant">@color/surface_variant_dark</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary_dark</item>
+        <item name="colorError">@color/error_red_dark</item>
+        <item name="android:colorBackground">@color/surface_dark</item>
+        <item name="android:windowBackground">@color/surface_dark</item>
+
+        <item name="android:windowAnimationStyle">@style/Animation.FoodLink.Activity</item>
+        <item name="android:windowContentTransitions">true</item>
+
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <!-- false = ikon status bar putih, agar terbaca di background gelap -->
+        <item name="android:windowLightStatusBar">false</item>
+
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.FoodLink.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.FoodLink.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.FoodLink.Large</item>
+
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.FoodLink.BottomSheet.Dark</item>
+    </style>
+
+    <style name="ThemeOverlay.FoodLink.BottomSheet.Dark" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.FoodLink.BottomSheet.Dark</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Widget.FoodLink.BottomSheet.Dark" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="shapeAppearance">@style/ShapeAppearance.FoodLink.BottomSheet</item>
+        <item name="backgroundTint">@color/surface_dim_dark</item>
+        <item name="behavior_fitToContents">true</item>
+        <item name="behavior_skipCollapsed">true</item>
     </style>
 </resources>

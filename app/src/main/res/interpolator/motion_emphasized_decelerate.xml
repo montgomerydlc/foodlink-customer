@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Kurva "emphasized decelerate" Material 3.
+  Nilainya sama persis dengan Motion.EmphasizedDecelerate di Compose
+  (CubicBezierEasing 0.05, 0.7, 0.1, 1.0) supaya layar XML dan layar Compose
+  bergerak dengan karakter yang identik selama masa migrasi.
+
+  Efeknya: bergerak cepat di awal lalu melambat panjang di akhir — mata membaca
+  ini sebagai objek yang "mendarat", bukan yang berhenti mendadak.
+-->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:controlX1="0.05"
+    android:controlY1="0.7"
+    android:controlX2="0.1"
+    android:controlY2="1.0" />

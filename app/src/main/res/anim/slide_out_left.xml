@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Layar LAMA bergeser ke kiri saat layar baru masuk.
+
+  KUNCINYA: hanya -25%, bukan -100%. Ini disebut efek PARALLAX.
+  Layar lama bergerak lebih lambat daripada layar baru, sehingga terbaca sebagai
+  lapisan yang berada di BELAKANG. Kalau digeser penuh -100%, keduanya bergerak
+  serempak dan kesan kedalaman hilang — inilah beda utama antara transisi yang
+  terasa "mahal" (Telegram, iOS) dan yang terasa datar.
+-->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@interpolator/motion_emphasized_decelerate">
+
+    <translate
+        android:fromXDelta="0"
+        android:toXDelta="-25%p"
+        android:duration="260" />
+
+    <!-- Sedikit meredup, memperkuat kesan "mundur ke belakang" -->
+    <alpha
+        android:fromAlpha="1.0"
+        android:toAlpha="0.75"
+        android:duration="260" />
+</set>
