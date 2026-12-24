@@ -1,0 +1,12 @@
+{
+  "rincian_biaya": {
+    "total_produk": 24000,
+    "potongan_voucher": 0,
+    "biaya_ppn": 2640,
+    "biaya_layanan": 1000,
+    "total_bayar": 27640
+  },
+  "kode_voucher": null,
+  "pesan_voucher": "Kode voucher tidak valid atau tidak tersedia untuk toko ini.",
+  "poin_saya": 950430
+}

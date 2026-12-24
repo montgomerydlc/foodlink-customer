@@ -28,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Wc
 import androidx.compose.material3.AlertDialog
@@ -76,7 +75,6 @@ fun AccountSettingsScreen(
     dialogKeluar: Boolean,
     onKembali: () -> Unit,
     onEditProfil: () -> Unit,
-    onBahasa: () -> Unit,
     onMintaKeluar: () -> Unit,
     onBatalKeluar: () -> Unit,
     onKonfirmasiKeluar: () -> Unit,
@@ -130,20 +128,20 @@ fun AccountSettingsScreen(
                     BarisInfo(
                         ikon = Icons.Rounded.Phone,
                         label = "Nomor Telepon",
-                        nilai = tampilkan(profil.telepon)
+                        nilai = profil.telepon ?: BELUM_DIATUR
                     )
                     Pemisah()
                     BarisInfo(
                         ikon = Icons.Rounded.Wc,
                         label = "Jenis Kelamin",
-                        nilai = tampilkan(profil.gender)
+                        nilai = profil.gender ?: BELUM_DIATUR
                     )
                 }
             }
 
             Spacer(Modifier.height(20.dp))
 
-            JudulBagian("Preferensi Aplikasi")
+            JudulBagian("Kelola Akun")
             Card(
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(
@@ -154,20 +152,11 @@ fun AccountSettingsScreen(
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth()
             ) {
-                Column {
-                    BarisMenu(
-                        ikon = Icons.Rounded.Edit,
-                        label = "Edit Profil",
-                        onClick = onEditProfil
-                    )
-                    Pemisah()
-                    BarisMenu(
-                        ikon = Icons.Rounded.Language,
-                        label = "Bahasa",
-                        nilai = "Indonesia",
-                        onClick = onBahasa
-                    )
-                }
+                BarisMenu(
+                    ikon = Icons.Rounded.Edit,
+                    label = "Edit Profil",
+                    onClick = onEditProfil
+                )
             }
 
             Spacer(Modifier.height(28.dp))
@@ -205,8 +194,7 @@ fun AccountSettingsScreen(
     }
 }
 
-private fun tampilkan(nilai: String?): String =
-    if (nilai.isNullOrBlank() || nilai == "-") "Belum diatur" else nilai
+private const val BELUM_DIATUR = "Belum diatur"
 
 @Composable
 private fun KartuIdentitas(profil: AkunViewModel.Profil) {
@@ -328,8 +316,7 @@ private fun BarisInfo(ikon: ImageVector, label: String, nilai: String) {
 private fun BarisMenu(
     ikon: ImageVector,
     label: String,
-    onClick: () -> Unit,
-    nilai: String? = null
+    onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -363,14 +350,6 @@ private fun BarisMenu(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
-        if (nilai != null) {
-            Text(
-                text = nilai,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.size(6.dp))
-        }
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,

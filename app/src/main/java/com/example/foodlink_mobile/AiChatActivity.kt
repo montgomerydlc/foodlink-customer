@@ -20,7 +20,7 @@ import com.example.foodlink_mobile.utils.finishSmooth
  * setiap rotasi). Request yang sedang berjalan ikut dibatalkan otomatis
  * oleh viewModelScope saat layar ditutup.
  */
-class AiChatActivity : ComponentActivity() {
+class AiChatActivity : ComponentActivity(), PerluLogin {
 
     private val viewModel: AiChatViewModel by viewModels()
 
@@ -32,11 +32,13 @@ class AiChatActivity : ComponentActivity() {
                 val pesan by viewModel.pesan.collectAsStateWithLifecycle()
                 val draf by viewModel.draf.collectAsStateWithLifecycle()
                 val sedangMengetik by viewModel.sedangMengetik.collectAsStateWithLifecycle()
+                val sisaPesan by viewModel.sisaPesan.collectAsStateWithLifecycle()
 
                 AiChatScreen(
                     pesan = pesan,
                     draf = draf,
                     sedangMengetik = sedangMengetik,
+                    sisaPesan = sisaPesan,
                     onDrafBerubah = viewModel::ubahDraf,
                     onKirim = viewModel::kirim,
                     onKembali = { finishSmooth() }

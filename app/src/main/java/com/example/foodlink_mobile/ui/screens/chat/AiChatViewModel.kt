@@ -4,11 +4,11 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.foodlink_mobile.api.ApiClient
-import com.example.foodlink_mobile.data.ChatHistoryItem
 import com.example.foodlink_mobile.data.ChatMessage
 import com.example.foodlink_mobile.data.ChatRequest
+import com.example.foodlink_mobile.utils.Resource
 import com.example.foodlink_mobile.utils.SessionManager
-import com.example.foodlink_mobile.utils.awaitResponse
+import com.example.foodlink_mobile.utils.ambil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,8 +42,12 @@ class AiChatViewModel(app: Application) : AndroidViewModel(app) {
     )
     val pesan: StateFlow<List<ChatMessage>> = _pesan.asStateFlow()
 
-    /** Konteks yang dikirim ke server; berbeda dari daftar tampilan. */
-    private val riwayat = mutableListOf<ChatHistoryItem>()
+    /** Percakapan yang sedang berjalan di server. Server yang mengingat isinya, bukan aplikasi. */
+    private var sesiId: Long? = null
+
+    /** Sisa pesan hari ini. null selama server belum memberitahukannya. */
+    private val _sisaPesan = MutableStateFlow<Int?>(null)
+    val sisaPesan: StateFlow<Int?> = _sisaPesan.asStateFlow()
 
     private val _sedangMengetik = MutableStateFlow(false)
     val sedangMengetik: StateFlow<Boolean> = _sedangMengetik.asStateFlow()
@@ -61,44 +65,44 @@ class AiChatViewModel(app: Application) : AndroidViewModel(app) {
      * hanya melihat pertanyaannya menggantung tanpa jawaban dan menyangka
      * aplikasinya menggantung juga. Gelembung tetap terbaca.
      */
-    private fun tambahPesanSistem(teks: String) {
-        _pesan.value = _pesan.value + ChatMessage(role = "system", content = teks)
+    private fun tambahPesan(role: String, teks: String) {
+        _pesan.value = _pesan.value + ChatMessage(role = role, content = teks)
     }
 
     fun kirim() {
         val teks = _draf.value.trim()
-        if (teks.isEmpty() || _sedangMengetik.value) return
+        if (teks.isEmpty() || teks.length > MAKS_KARAKTER || _sedangMengetik.value) return
 
         // Pesan user muncul SEKETIKA, sebelum request berangkat. Ini yang bikin
         // chat terasa responsif: jari lepas dari tombol, gelembung sudah ada.
-        _pesan.value = _pesan.value + ChatMessage(role = "user", content = teks)
+        tambahPesan("user", teks)
         _draf.value = ""
         _sedangMengetik.value = true
 
         viewModelScope.launch {
-            try {
-                val token = session.getToken().orEmpty()
-                val respons = api.chatWithAi("Bearer $token", ChatRequest(teks, riwayat.toList()))
-                    .awaitResponse()
-                val badan = respons.body()
-
-                if (respons.isSuccessful && badan?.success == true) {
-                    val balasan = badan.reply.ifBlank {
-                        "Maaf, saya tidak bisa merespon saat ini."
-                    }
-                    riwayat.add(ChatHistoryItem("user", teks))
-                    riwayat.add(ChatHistoryItem("assistant", balasan))
-                    _pesan.value = _pesan.value + ChatMessage(role = "assistant", content = balasan)
-                } else {
-                    tambahPesanSistem("Gagal mendapatkan respon AI. Coba kirim ulang.")
+            when (val hasil = api.chatWithAi(session.bearer(), ChatRequest(teks, sesiId)).ambil()) {
+                is Resource.Success -> {
+                    sesiId = hasil.data.sessionId ?: sesiId
+                    _sisaPesan.value = hasil.data.limit?.sisa ?: _sisaPesan.value
+                    tambahPesan(
+                        role = "assistant",
+                        teks = hasil.data.reply?.takeIf { it.isNotBlank() }?.let(TeksBalasanAi::rapikan)
+                            ?: "Maaf, saya tidak bisa merespon saat ini."
+                    )
                 }
-            } catch (e: Exception) {
-                tambahPesanSistem(
-                    "Tidak dapat terhubung: ${e.message ?: "periksa koneksi internet Anda"}"
-                )
-            } finally {
-                _sedangMengetik.value = false
+
+                is Resource.Error -> {
+                    tambahPesan("system", hasil.message)
+                    // Dikembalikan ke kolom ketik supaya bisa langsung dikirim ulang.
+                    if (_draf.value.isEmpty()) _draf.value = teks
+                }
             }
+            _sedangMengetik.value = false
         }
+    }
+
+    companion object {
+        /** Batas dari server untuk satu pesan. */
+        const val MAKS_KARAKTER = 1000
     }
 }

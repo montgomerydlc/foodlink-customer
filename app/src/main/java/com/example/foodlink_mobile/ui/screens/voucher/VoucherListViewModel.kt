@@ -5,34 +5,20 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.VoucherModel
-import com.example.foodlink_mobile.repository.VoucherRepository
 import com.example.foodlink_mobile.ui.components.UiState
+import com.example.foodlink_mobile.ui.components.keUiState
 import com.example.foodlink_mobile.utils.Resource
 import com.example.foodlink_mobile.utils.SessionManager
+import com.example.foodlink_mobile.utils.ambil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/**
- * ViewModel daftar voucher.
- *
- * KENAPA TIDAK MEMAKAI VoucherViewModel YANG SUDAH ADA:
- * VoucherViewModel memancarkan Resource<VoucherResponse> — pembungkus respons HTTP,
- * bukan status layar. Akibatnya VoucherActivity harus membongkar sendiri
- * `resource.data.data ?: emptyList()` lalu memutuskan kosong/tidak, dan logika itu
- * bercampur dengan penataan visibility view (VoucherActivity.kt:103-113).
- *
- * Di sini pemetaan itu terjadi sekali di ViewModel dan layar hanya menerima UiState
- * yang sudah final. VoucherViewModel lama TIDAK dihapus karena masih memegang
- * cekVoucher() yang dipakai alur pembayaran — mengubahnya berisiko tanpa manfaat.
- *
- * Repository-nya dipakai ulang apa adanya, jadi penanganan error dan pesan dari
- * server tetap sama persis.
- */
+/** Daftar voucher, milik semua toko atau satu toko saja. */
 class VoucherListViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val repository = VoucherRepository(ApiClient.instance)
+    private val api = ApiClient.instance
     private val session = SessionManager(app)
 
     private val _state = MutableStateFlow<UiState<List<VoucherModel>>>(UiState.Loading)
@@ -54,24 +40,11 @@ class VoucherListViewModel(app: Application) : AndroidViewModel(app) {
         this.mitraId = mitraId
         sudahDimuat = true
 
-        val token = session.getToken()
-        if (token == null) {
-            _state.value = UiState.Error("Sesi berakhir, silakan login kembali")
-            return
-        }
-
         viewModelScope.launch {
             _state.value = UiState.Loading
-
-            _state.value = when (val hasil = repository.getVouchers(token, mitraId)) {
-                is Resource.Success -> {
-                    val data = hasil.data.data ?: emptyList()
-                    if (data.isEmpty()) UiState.Empty else UiState.Success(data)
-                }
-
+            _state.value = when (val hasil = api.getVouchers(session.bearer(), mitraId).ambil()) {
+                is Resource.Success -> Resource.Success(hasil.data.data.orEmpty()).keUiState()
                 is Resource.Error -> UiState.Error(hasil.message)
-
-                Resource.Loading -> UiState.Loading
             }
         }
     }

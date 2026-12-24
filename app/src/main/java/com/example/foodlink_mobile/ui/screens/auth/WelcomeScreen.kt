@@ -29,6 +29,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,6 +73,7 @@ import kotlinx.coroutines.delay
 fun WelcomeScreen(
     onMasuk: () -> Unit,
     onDaftar: () -> Unit,
+    onBantuan: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val skalaLogo = remember { Animatable(0.7f) }
@@ -227,13 +229,15 @@ fun WelcomeScreen(
                 enter = slideUpEnter,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 24.dp)
+                    .padding(bottom = 12.dp)
             ) {
-                Text(
-                    text = "Call Center FoodLink",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.7f)
-                )
+                TextButton(onClick = onBantuan) {
+                    Text(
+                        text = "Butuh bantuan?",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.85f)
+                    )
+                }
             }
         }
     }

@@ -4,10 +4,14 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.foodlink_mobile.api.ApiClient
+import com.example.foodlink_mobile.api.keluar
 import com.example.foodlink_mobile.data.Transaksi
+import com.example.foodlink_mobile.ui.components.DaftarBerhalaman
+import com.example.foodlink_mobile.ui.components.IsiDaftar
 import com.example.foodlink_mobile.ui.components.UiState
+import com.example.foodlink_mobile.utils.Resource
 import com.example.foodlink_mobile.utils.SessionManager
-import com.example.foodlink_mobile.utils.awaitResponse
+import com.example.foodlink_mobile.utils.ambil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,7 +23,8 @@ import kotlinx.coroutines.launch
 data class ProfilData(
     val nama: String,
     val email: String,
-    val poin: Int
+    val poin: Int,
+    val foto: String? = null
 )
 
 /**
@@ -41,129 +46,69 @@ data class ProfilData(
  *   3. API dipanggil ulang untuk data yang identik.
  *
  * SOLUSI: ViewModel ini terikat pada Activity, jadi hidupnya melampaui perpindahan
- * tab. Data diambil SEKALI dan disimpan di StateFlow. Berpindah tab sekarang hanya
- * membaca state yang sudah ada — nol inflate, nol request jaringan, posisi scroll
- * dipertahankan oleh Compose.
+ * tab. Datanya disimpan di StateFlow, jadi berpindah tab langsung menampilkan yang
+ * sudah ada dan menyamakannya dengan server di latar belakang — nol inflate, dan
+ * posisi scroll dipertahankan oleh Compose.
  */
 class DashboardViewModel(app: Application) : AndroidViewModel(app) {
 
     private val session = SessionManager(app.applicationContext)
+    private val api = ApiClient.instance
 
-    private val _profil = MutableStateFlow(
-        ProfilData(
-            nama = session.getNama() ?: "Pengguna",
-            email = session.getEmail() ?: "-",
-            poin = session.getPoin()
-        )
-    )
+    private val _profil = MutableStateFlow(profilTersimpan())
     val profil: StateFlow<ProfilData> = _profil.asStateFlow()
-
-    private val _isRefreshing = MutableStateFlow(false)
-    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     private val _pesan = MutableStateFlow<String?>(null)
     val pesan: StateFlow<String?> = _pesan.asStateFlow()
 
-    private val _sesiHabis = MutableStateFlow(false)
-    val sesiHabis: StateFlow<Boolean> = _sesiHabis.asStateFlow()
+    private val _sudahKeluar = MutableStateFlow(false)
+    val sudahKeluar: StateFlow<Boolean> = _sudahKeluar.asStateFlow()
 
-    private val _riwayat = MutableStateFlow<UiState<List<Transaksi>>>(UiState.Loading)
-    val riwayat: StateFlow<UiState<List<Transaksi>>> = _riwayat.asStateFlow()
+    private val riwayatPesanan = DaftarBerhalaman(viewModelScope, Transaksi::kodeTransaksi) { halaman ->
+        api.getHistory(session.bearer(), halaman).ambil()
+    }
+    val riwayat: StateFlow<UiState<IsiDaftar<Transaksi>>> = riwayatPesanan.state
+    val sedangMenyegarkanRiwayat: StateFlow<Boolean> = riwayatPesanan.sedangMenyegarkan
 
-    /** Menandai riwayat sudah pernah dimuat, supaya tidak di-fetch tiap buka tab. */
-    private var riwayatSudahDimuat = false
+    private fun profilTersimpan() = ProfilData(
+        nama = session.getNama(),
+        email = session.getEmail(),
+        poin = session.getPoin(),
+        foto = session.getFoto()
+    )
 
-    fun refreshProfil() {
-        val token = session.getToken()
-        if (token.isNullOrEmpty()) {
-            _isRefreshing.value = false
-            return
-        }
+    /** Poin dan pesanan bisa berubah di layar lain, jadi keduanya disamakan setiap dashboard tampil. */
+    fun saatTampil() {
+        muatProfil()
+        if (riwayatPesanan.sudahDimuat) riwayatPesanan.muat()
+    }
 
+    private fun muatProfil() {
         viewModelScope.launch {
-            _isRefreshing.value = true
-            try {
-                val response = ApiClient.instance.getProfile("Bearer $token").awaitResponse()
-
-                if (response.isSuccessful) {
-                    val user = response.body()?.user
-                    if (user == null) {
-                        _pesan.value = "Data user kosong dari server"
-                    } else {
-                        session.saveSession(
-                            token = response.body()?.token ?: token,
-                            nama = user.namaLengkap,
-                            email = user.email,
-                            poin = user.poin,
-                            gender = user.jenisKelamin ?: "-",
-                            phone = user.nomorTelepon ?: "-"
-                        )
-                        _profil.value = ProfilData(user.namaLengkap, user.email, user.poin)
-                        _pesan.value = "Saldo poin diperbarui"
-                    }
-                } else if (response.code() == 401) {
-                    session.logout()
-                    _sesiHabis.value = true
-                } else {
-                    _pesan.value = "Gagal memuat: ${response.code()}"
+            when (val hasil = api.getProfile(session.bearer()).ambil()) {
+                is Resource.Success -> hasil.data.user?.let {
+                    session.perbarui(it)
+                    _profil.value = profilTersimpan()
                 }
-            } catch (e: Exception) {
-                _pesan.value = "Koneksi error: ${e.message}"
-            } finally {
-                _isRefreshing.value = false
+
+                is Resource.Error -> _pesan.value = hasil.message
             }
         }
     }
 
-    /**
-     * @param paksa true saat user menarik untuk refresh. Default false berarti
-     *   membuka kembali tab Riwayat TIDAK memicu request baru — data yang sudah
-     *   ada langsung ditampilkan.
-     */
-    fun muatRiwayat(paksa: Boolean = false) {
-        if (riwayatSudahDimuat && !paksa) return
+    /** Dipanggil setiap tab Riwayat dibuka. */
+    fun muatRiwayat() = riwayatPesanan.muat()
 
-        val token = session.getToken()
-        if (token.isNullOrEmpty()) {
-            _riwayat.value = UiState.Error("Sesi tidak ditemukan, silakan login ulang")
-            return
-        }
+    fun segarkanRiwayat() = riwayatPesanan.segarkan { _pesan.value = it }
 
-        viewModelScope.launch {
-            // Saat refresh manual, jangan kembali ke skeleton — data lama tetap
-            // terlihat sampai data baru siap. Layar yang berkedip ke kosong lalu
-            // terisi lagi terbaca sebagai kesalahan, bukan pembaruan.
-            if (!riwayatSudahDimuat) _riwayat.value = UiState.Loading
-
-            try {
-                val response = ApiClient.instance.getHistory("Bearer $token").awaitResponse()
-
-                if (response.isSuccessful) {
-                    val list = response.body()?.data ?: emptyList()
-                    _riwayat.value = if (list.isEmpty()) {
-                        UiState.Empty
-                    } else {
-                        UiState.Success(list)
-                    }
-                    riwayatSudahDimuat = true
-                } else if (response.code() == 401) {
-                    session.logout()
-                    _sesiHabis.value = true
-                } else {
-                    _riwayat.value = UiState.Error("Gagal memuat riwayat (${response.code()})")
-                }
-            } catch (e: Exception) {
-                _riwayat.value = UiState.Error(e.message ?: "Koneksi bermasalah")
-            }
-        }
-    }
+    fun muatRiwayatLagi() = riwayatPesanan.muatLagi()
 
     fun pesanDitampilkan() {
         _pesan.value = null
     }
 
     fun logout() {
-        session.logout()
-        _sesiHabis.value = true
+        session.keluar()
+        _sudahKeluar.value = true
     }
 }

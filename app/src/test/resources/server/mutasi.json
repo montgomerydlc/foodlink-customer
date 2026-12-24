@@ -1,0 +1,125 @@
+{
+  "current_page": 1,
+  "data": [
+    {
+      "id": 10,
+      "tipe": "topup",
+      "jumlah": 50000,
+      "saldo_sesudah": 972790,
+      "referensi": "TOPUP-1-1798056914-TOGBXI",
+      "keterangan": "Top up poin",
+      "waktu": "2026-12-24 03:15:14"
+    },
+    {
+      "id": 9,
+      "tipe": "belanja",
+      "jumlah": -27640,
+      "saldo_sesudah": 922790,
+      "referensi": "TRX-YANGL2",
+      "keterangan": "Belanja di Dapur Contoh",
+      "waktu": "2026-12-24 03:15:10"
+    },
+    {
+      "id": 8,
+      "tipe": "belanja",
+      "jumlah": -27640,
+      "saldo_sesudah": 950430,
+      "referensi": "TRX-QXVPCA",
+      "keterangan": "Belanja di Dapur Contoh",
+      "waktu": "2026-12-24 03:14:38"
+    },
+    {
+      "id": 7,
+      "tipe": "topup",
+      "jumlah": 50000,
+      "saldo_sesudah": 978070,
+      "referensi": "TOPUP-1-1798054065-QDMPG0",
+      "keterangan": "Top up poin",
+      "waktu": "2026-12-24 02:27:45"
+    },
+    {
+      "id": 6,
+      "tipe": "refund_bayar",
+      "jumlah": 14320,
+      "saldo_sesudah": 928070,
+      "referensi": "FL-1798054060-LLIHLE",
+      "keterangan": "Pembayaran masuk setelah pesanan dibatalkan.",
+      "waktu": "2026-12-24 02:27:41"
+    },
+    {
+      "id": 5,
+      "tipe": "belanja",
+      "jumlah": -40960,
+      "saldo_sesudah": 913750,
+      "referensi": "TRX-7AUC5A",
+      "keterangan": "Belanja di Dapur Contoh",
+      "waktu": "2026-12-24 02:24:31"
+    },
+    {
+      "id": 4,
+      "tipe": "refund_batal",
+      "jumlah": 14320,
+      "saldo_sesudah": 954710,
+      "referensi": "TRX-RNH9W4",
+      "keterangan": "Pesanan dibatalkan oleh toko",
+      "waktu": "2026-12-24 02:24:31"
+    },
+    {
+      "id": 3,
+      "tipe": "belanja",
+      "jumlah": -14320,
+      "saldo_sesudah": 940390,
+      "referensi": "TRX-RNH9W4",
+      "keterangan": "Belanja di Dapur Contoh",
+      "waktu": "2026-12-24 02:24:31"
+    },
+    {
+      "id": 2,
+      "tipe": "belanja",
+      "jumlah": -17650,
+      "saldo_sesudah": 954710,
+      "referensi": "TRX-M2RGA4",
+      "keterangan": "Belanja di Dapur Contoh",
+      "waktu": "2026-12-24 02:24:31"
+    },
+    {
+      "id": 1,
+      "tipe": "belanja",
+      "jumlah": -27640,
+      "saldo_sesudah": 972360,
+      "referensi": "TRX-GQP10M",
+      "keterangan": "Belanja di Dapur Contoh",
+      "waktu": "2026-12-24 02:24:31"
+    }
+  ],
+  "first_page_url": "http://contoh.test/api/wallet/mutasi?page=1",
+  "from": 1,
+  "last_page": 1,
+  "last_page_url": "http://contoh.test/api/wallet/mutasi?page=1",
+  "links": [
+    {
+      "url": null,
+      "label": "&laquo; Sebelumnya",
+      "page": null,
+      "active": false
+    },
+    {
+      "url": "http://contoh.test/api/wallet/mutasi?page=1",
+      "label": "1",
+      "page": 1,
+      "active": true
+    },
+    {
+      "url": null,
+      "label": "Berikutnya &raquo;",
+      "page": null,
+      "active": false
+    }
+  ],
+  "next_page_url": null,
+  "path": "http://contoh.test/api/wallet/mutasi",
+  "per_page": 20,
+  "prev_page_url": null,
+  "to": 10,
+  "total": 10
+}

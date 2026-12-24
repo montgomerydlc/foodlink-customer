@@ -4,15 +4,17 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.foodlink_mobile.api.ApiClient
-import com.example.foodlink_mobile.api.CheckoutItem
-import com.example.foodlink_mobile.api.CheckoutRequest
-import com.example.foodlink_mobile.data.CekVoucherRequest
+import com.example.foodlink_mobile.data.CheckoutItem
+import com.example.foodlink_mobile.data.CheckoutRequest
+import com.example.foodlink_mobile.data.CheckoutResponse
+import com.example.foodlink_mobile.data.HitungResponse
 import com.example.foodlink_mobile.data.Produk
-import com.example.foodlink_mobile.data.VoucherModel
-import com.example.foodlink_mobile.repository.VoucherRepository
+import com.example.foodlink_mobile.data.StatusPesanan
+import com.example.foodlink_mobile.ui.components.UiState
 import com.example.foodlink_mobile.utils.Resource
 import com.example.foodlink_mobile.utils.SessionManager
-import com.example.foodlink_mobile.utils.awaitResponse
+import com.example.foodlink_mobile.utils.ambil
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,50 +23,35 @@ import kotlinx.coroutines.launch
 /**
  * State layar Pembayaran.
  *
- * KENAPA DIPINDAH KE ViewModel:
- * PaymentActivity lama menyimpan totalHarga, totalBayar, nominalDiskon dan
- * selectedVoucher sebagai field Activity (PaymentActivity.kt:35-38). Semuanya hilang
- * saat konfigurasi berubah — putar layar setelah memasang voucher, dan diskonnya
- * lenyap sementara EditText masih menampilkan kodenya. User melihat kode voucher
- * terpasang tapi harga kembali penuh. Di sini state-nya bertahan.
- *
- * YANG SENGAJA TETAP DI ACTIVITY:
- * UiKitApi Midtrans butuh instance Activity dan ActivityResultLauncher, jadi
- * pemanggilan startPaymentUiFlow tetap di Activity. ViewModel hanya memberi tahu
- * "snap token sudah siap" lewat [aksi]. Batas ini penting: alur pembayaran adalah
- * bagian paling berisiko untuk disentuh, jadi urutan panggilan Midtrans tidak
- * diubah sama sekali — hanya sumber datanya yang berpindah.
+ * Total, PPN, biaya layanan, dan potongan voucher tidak dihitung di HP. Semuanya diminta ke
+ * server, sehingga angka yang disetujui pembeli selalu sama dengan yang ditagih.
  */
 class PaymentViewModel(app: Application) : AndroidViewModel(app) {
 
-    /** Perintah satu kali dari ViewModel ke Activity (navigasi / SDK pihak ketiga). */
+    /** Perintah satu kali dari ViewModel ke Activity. */
     sealed interface Aksi {
-        data class BukaMidtrans(val snapToken: String) : Aksi
-        data class KeHalamanSukses(val kodeTransaksi: String) : Aksi
-        data class KeDetailTransaksi(val kodeTransaksi: String) : Aksi
+        data class KeHalamanSukses(val kodeTransaksi: String, val totalBayar: Int) : Aksi
+
+        /** Pesanan sudah dibuat, tinggal dibayar lewat Midtrans dari layar detailnya. */
+        data class BayarLewatMidtrans(val kodeTransaksi: String) : Aksi
         data object Tutup : Aksi
     }
 
     private val session = SessionManager(app.applicationContext)
-    private val voucherRepo = VoucherRepository(ApiClient.instance)
+    private val api = ApiClient.instance
 
     private val _items = MutableStateFlow<List<ItemCheckout>>(emptyList())
     val items: StateFlow<List<ItemCheckout>> = _items.asStateFlow()
 
-    private val _totalHarga = MutableStateFlow(0)
-    val totalHarga: StateFlow<Int> = _totalHarga.asStateFlow()
-
-    private val _nominalDiskon = MutableStateFlow(0)
-    val nominalDiskon: StateFlow<Int> = _nominalDiskon.asStateFlow()
-
-    private val _totalBayar = MutableStateFlow(0)
-    val totalBayar: StateFlow<Int> = _totalBayar.asStateFlow()
+    /** Biaya dari server. Selama belum Success, tombol bayar tidak aktif. */
+    private val _biaya = MutableStateFlow<UiState<HitungResponse>>(UiState.Loading)
+    val biaya: StateFlow<UiState<HitungResponse>> = _biaya.asStateFlow()
 
     private val _kodeVoucher = MutableStateFlow("")
     val kodeVoucher: StateFlow<String> = _kodeVoucher.asStateFlow()
 
-    private val _voucherTerpasang = MutableStateFlow<VoucherModel?>(null)
-    val voucherTerpasang: StateFlow<VoucherModel?> = _voucherTerpasang.asStateFlow()
+    private val _sedangMenghitung = MutableStateFlow(false)
+    val sedangMenghitung: StateFlow<Boolean> = _sedangMenghitung.asStateFlow()
 
     private val _sedangValidasiVoucher = MutableStateFlow(false)
     val sedangValidasiVoucher: StateFlow<Boolean> = _sedangValidasiVoucher.asStateFlow()
@@ -72,7 +59,7 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
     private val _sedangMemproses = MutableStateFlow(false)
     val sedangMemproses: StateFlow<Boolean> = _sedangMemproses.asStateFlow()
 
-    /** false = Saldo Poin (default, sama dengan rbPayPoint android:checked="true"). */
+    /** false = Saldo Poin (bawaan). */
     private val _metodeMidtrans = MutableStateFlow(false)
     val metodeMidtrans: StateFlow<Boolean> = _metodeMidtrans.asStateFlow()
 
@@ -82,28 +69,28 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
     private val _aksi = MutableStateFlow<Aksi?>(null)
     val aksi: StateFlow<Aksi?> = _aksi.asStateFlow()
 
-    /** Dipakai Activity untuk mengisi trxId saat Midtrans kembali. */
-    var kodeTransaksiSaatIni: String? = null
-        private set
-
     private var sudahDiisi = false
+    private var hitungJob: Job? = null
+
+    private val hitungan: HitungResponse?
+        get() = (_biaya.value as? UiState.Success)?.data
 
     /**
-     * Mengisi layar dari extra intent. Dijaga agar hanya berjalan sekali supaya
-     * rotasi layar tidak mereset diskon yang sudah dipasang.
+     * Dijaga agar hanya berjalan sekali supaya rotasi layar tidak mereset voucher yang sudah dipasang.
+     *
+     * @param kodeVoucher voucher yang dipilih sebelum belanja, langsung dicoba
      */
-    fun mulai(listProduk: List<Produk>, listQty: List<Int>, totalHarga: Int) {
+    fun mulai(listProduk: List<Produk>, listQty: List<Int>, kodeVoucher: String? = null) {
         if (sudahDiisi) return
         sudahDiisi = true
 
-        // Dua list paralel dipasangkan DI SATU TEMPAT. CartAdapter lama mengindeks
-        // listCart[position] dan listQty[position] terpisah, jadi panjang yang tidak
-        // sama langsung berarti IndexOutOfBoundsException saat menggambar baris.
-        // zip() memotong pada panjang terpendek: data cacat menghasilkan daftar
-        // lebih pendek, bukan aplikasi tertutup.
         _items.value = listProduk.zip(listQty) { produk, qty -> ItemCheckout(produk, qty) }
-        _totalHarga.value = totalHarga
-        _totalBayar.value = totalHarga
+        if (_items.value.isEmpty()) {
+            _aksi.value = Aksi.Tutup
+            return
+        }
+
+        if (kodeVoucher.isNullOrBlank()) hitung(voucher = null) else applyVoucher(kodeVoucher)
     }
 
     fun setKodeVoucher(kode: String) {
@@ -112,10 +99,6 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setMetode(midtrans: Boolean) {
         _metodeMidtrans.value = midtrans
-    }
-
-    fun tampilkanPesan(teks: String) {
-        _pesan.value = teks
     }
 
     fun pesanDitampilkan() {
@@ -128,208 +111,112 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
 
     fun mitraIdAktif(): Int = _items.value.firstOrNull()?.produk?.mitraId ?: 0
 
-    // ---------------------------------------------------------------- VOUCHER
+    // ------------------------------------------------------------------ BIAYA
 
-    /** Dipanggil dari tombol "Pakai" maupun dari hasil VoucherActivity. */
-    fun applyVoucher(kode: String = _kodeVoucher.value) {
-        val bersih = kode.trim()
-        if (bersih.isEmpty()) return
+    private fun keranjang(voucher: String?) = CheckoutRequest(
+        items = _items.value.map { CheckoutItem(it.produk.produkId, it.qty, it.produk.harga) },
+        kodeVoucher = voucher
+    )
 
-        _kodeVoucher.value = bersih
-        val token = session.getToken()
-        if (token == null) {
-            _pesan.value = "Sesi habis, silakan login ulang"
-            return
-        }
+    /** Setelah gagal memuat, atau setelah saldo poin berubah. Voucher yang terpasang tetap dipakai. */
+    fun hitungUlang() {
+        val lama = hitungan
+        hitung(voucher = if (lama == null) _kodeVoucher.value.trim().ifEmpty { null } else lama.kodeVoucher)
+    }
 
-        _sedangValidasiVoucher.value = true
+    private fun hitung(voucher: String?, voucherBaru: Boolean = false) {
+        // Jawaban untuk voucher sebelumnya tidak boleh menimpa yang terbaru.
+        hitungJob?.cancel()
+        _sedangMenghitung.value = true
+        _sedangValidasiVoucher.value = voucherBaru
 
-        viewModelScope.launch {
-            val request = CekVoucherRequest(bersih, mitraIdAktif(), _totalHarga.value.toDouble())
+        hitungJob = viewModelScope.launch {
+            // Biaya lama tetap tampil selama yang baru dihitung, supaya layarnya tidak berkedip.
+            if (hitungan == null) _biaya.value = UiState.Loading
 
-            when (val hasil = voucherRepo.cekVoucher(token, request)) {
+            when (val hasil = api.hitungBiaya(session.bearer(), keranjang(voucher)).ambil()) {
                 is Resource.Success -> {
-                    val body = hasil.data
-                    val voucher = body.data
-                    if (body.success && voucher != null) {
-                        pasangVoucher(voucher)
-                    } else {
-                        // Pesan dari server dipertahankan apa adanya, sama seperti
-                        // PaymentActivity.kt:160.
-                        _pesan.value = body.message.ifBlank { "Voucher tidak valid" }
-                    }
+                    _biaya.value = UiState.Success(hasil.data)
+                    if (voucherBaru) laporkanVoucher(hasil.data)
                 }
 
-                is Resource.Error -> _pesan.value = hasil.message
-
-                Resource.Loading -> Unit
+                is Resource.Error ->
+                    if (hitungan == null) _biaya.value = UiState.Error(hasil.message)
+                    else _pesan.value = hasil.message
             }
 
+            _sedangMenghitung.value = false
             _sedangValidasiVoucher.value = false
         }
     }
 
-    /**
-     * Validasi lokal + perhitungan diskon.
-     * Ketiga aturan di bawah disalin persis dari applyVoucherLocally lama
-     * (PaymentActivity.kt:171-210) termasuk urutan pemeriksaannya.
-     */
-    private fun pasangVoucher(voucher: VoucherModel) {
-        if (_totalHarga.value < voucher.minimalBelanja) {
-            _pesan.value = "Minimal belanja belum tercapai"
-            return
+    private fun laporkanVoucher(hasil: HitungResponse) {
+        if (hasil.kodeVoucher != null) {
+            _kodeVoucher.value = hasil.kodeVoucher
+            _pesan.value = "Voucher berhasil dipasang!"
+        } else {
+            _pesan.value = hasil.pesanVoucher ?: "Voucher tidak bisa dipakai."
         }
-
-        if (voucher.alokasi == "menu_tertentu") {
-            val targetId = voucher.produkId
-            val adaProduk = targetId != null && _items.value.any { it.produk.produkId == targetId }
-            if (!adaProduk) {
-                _pesan.value = "Voucher ini hanya untuk produk tertentu"
-                return
-            }
-        }
-
-        _voucherTerpasang.value = voucher
-        _kodeVoucher.value = voucher.kodeVoucher
-
-        val diskon = when {
-            voucher.nominalPotonganDihitung != null -> voucher.nominalPotonganDihitung
-            voucher.tipePotongan == "persentase" -> {
-                val persen = voucher.nilaiPotongan.toDoubleOrNull() ?: 0.0
-                (_totalHarga.value * (persen / 100)).toInt()
-            }
-            else -> voucher.nilaiPotongan.toDoubleOrNull()?.toInt() ?: 0
-        }
-
-        _nominalDiskon.value = diskon
-        _totalBayar.value = (_totalHarga.value - diskon).coerceAtLeast(0)
-        _pesan.value = "Voucher berhasil dipasang!"
     }
 
-    /**
-     * Melepas voucher.
-     *
-     * FITUR YANG SEBELUMNYA TIDAK ADA: pada kode lama, voucher yang sudah terpasang
-     * tidak bisa dibatalkan — nominalDiskon hanya bisa berubah dengan memasang
-     * voucher lain, sehingga satu salah klik memaksa user keluar dari layar
-     * pembayaran dan checkout ulang dari keranjang.
-     */
+    // ---------------------------------------------------------------- VOUCHER
+
+    /** Dipanggil dari tombol "Pakai" maupun dari hasil VoucherActivity. */
+    fun applyVoucher(kode: String = _kodeVoucher.value) {
+        val bersih = kode.trim().uppercase()
+        if (bersih.isEmpty()) return
+
+        _kodeVoucher.value = bersih
+        hitung(voucher = bersih, voucherBaru = true)
+    }
+
     fun hapusVoucher() {
-        _voucherTerpasang.value = null
         _kodeVoucher.value = ""
-        _nominalDiskon.value = 0
-        _totalBayar.value = _totalHarga.value
-        _pesan.value = "Voucher dilepas"
+        hitung(voucher = null)
     }
 
     // ------------------------------------------------------------- PEMBAYARAN
 
     fun bayar() {
-        if (_sedangMemproses.value) return
-
-        val token = session.getToken()
-        if (token == null) {
-            _pesan.value = "Sesi habis, silakan login ulang"
-            return
-        }
-
-        val body = CheckoutRequest(
-            _items.value.map { CheckoutItem(it.produk.produkId, it.qty) }
-        )
-
+        val biaya = hitungan ?: return
+        if (_sedangMemproses.value || _sedangMenghitung.value) return
         _sedangMemproses.value = true
 
+        val gratis = biaya.rincian.totalBayar == 0
+        val lewatMidtrans = _metodeMidtrans.value && !gratis
+        val isi = keranjang(biaya.kodeVoucher)
+
         viewModelScope.launch {
-            try {
-                if (_metodeMidtrans.value) {
-                    val response = ApiClient.instance
-                        .checkout("Bearer $token", body)
-                        .awaitResponse()
+            val permintaan =
+                if (lewatMidtrans) api.checkout(session.bearer(), isi)
+                else api.checkoutPoin(session.bearer(), isi)
 
-                    if (response.isSuccessful) {
-                        val hasil = response.body()
-                        val snapToken = hasil?.get("snap_token")?.toString()
-                        kodeTransaksiSaatIni = hasil?.get("transaksi_id")?.toString()
+            when (val hasil = permintaan.ambil("Pesanan tidak bisa dibuat.")) {
+                is Resource.Success -> lanjutkan(hasil.data)
 
-                        if (!snapToken.isNullOrEmpty()) {
-                            _aksi.value = Aksi.BukaMidtrans(snapToken)
-                            // Tombol TIDAK diaktifkan kembali di sini: UI Midtrans
-                            // sedang terbuka di atas layar ini. Status dikembalikan
-                            // oleh selesaiMemproses() saat Midtrans menutup.
-                            return@launch
-                        }
-                        _pesan.value = "Gagal mendapat token pembayaran"
+                is Resource.Error -> {
+                    // Tanpa jawaban dari server, pesanannya bisa saja sudah terlanjur dibuat.
+                    _pesan.value = if (hasil.code == null) {
+                        "${hasil.message} Periksa Riwayat sebelum memesan lagi, " +
+                            "siapa tahu pesanan ini sudah masuk."
                     } else {
-                        _pesan.value = "Gagal: ${response.code()}"
+                        hasil.message
                     }
-                } else {
-                    val response = ApiClient.instance
-                        .checkoutPoin("Bearer $token", body)
-                        .awaitResponse()
-
-                    if (response.isSuccessful) {
-                        val kode = response.body()?.get("transaksi_id")?.toString()
-                            ?: "TRX-${System.currentTimeMillis()}"
-                        _pesan.value = "Pembayaran poin berhasil!"
-                        _aksi.value = Aksi.KeHalamanSukses(kode)
-                        return@launch
-                    }
-                    _pesan.value = "Gagal: ${response.errorBody()?.string() ?: "Gagal"}"
+                    _sedangMemproses.value = false
+                    // Ditolak biasanya karena stok, harga, atau voucher berubah.
+                    if (hasil.code != null) hitung(voucher = biaya.kodeVoucher)
                 }
-            } catch (e: Exception) {
-                _pesan.value = "Error: ${e.message ?: "tidak diketahui"}"
             }
-
-            _sedangMemproses.value = false
         }
     }
 
-    /** Dipanggil Activity setelah UI Midtrans ditutup tanpa keberhasilan. */
-    fun selesaiMemproses() {
-        _sedangMemproses.value = false
-    }
-
-    /** Hasil dari UI Midtrans; pemetaan status dipertahankan persis dari kode lama. */
-    fun hasilMidtrans(status: String?, message: String?, transactionId: String?) {
-        val trxId = kodeTransaksiSaatIni ?: transactionId ?: "-"
-
-        if (status == null) {
-            // User menekan back hardware tanpa memilih apapun.
-            teruskanKeDetail(trxId)
-            return
-        }
-
-        when (status) {
-            "success", "settlement", "capture" -> {
-                _pesan.value = "Pembayaran Berhasil!"
-                _aksi.value = Aksi.KeHalamanSukses(trxId)
-            }
-
-            "pending", "canceled" -> {
-                _pesan.value = "Silakan selesaikan pembayaran Anda."
-                teruskanKeDetail(trxId)
-            }
-
-            "failed", "deny", "expire" -> {
-                _pesan.value = "Pembayaran Gagal: ${message ?: "-"}"
-                selesaiMemproses()
-            }
-
-            else -> selesaiMemproses()
-        }
-    }
-
-    private fun teruskanKeDetail(trxId: String) {
-        if (trxId != "-") {
-            _aksi.value = Aksi.KeDetailTransaksi(trxId)
+    /** Tombol bayar sengaja tidak diaktifkan lagi: pesanannya sudah ada dan layar ini ditutup. */
+    private fun lanjutkan(pesanan: CheckoutResponse) {
+        val kode = pesanan.kodeTransaksi.orEmpty()
+        _aksi.value = if (StatusPesanan.lunas(pesanan.status)) {
+            Aksi.KeHalamanSukses(kode, pesanan.totalBayar)
         } else {
-            selesaiMemproses()
+            Aksi.BayarLewatMidtrans(kode)
         }
-    }
-
-    /** Data transaksi kosong — layar tidak punya apa pun untuk ditampilkan. */
-    fun tutupKarenaKosong() {
-        _pesan.value = "Data transaksi kosong"
-        _aksi.value = Aksi.Tutup
     }
 }

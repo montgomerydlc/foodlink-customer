@@ -15,8 +15,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
-        mavenCentral()
-        maven { url = uri("https://repo.midtrans.com/artifactory/all-midtrans-android-dev") }
+        mavenCentral() // SDK Midtrans juga dari sini. Alamat repo.midtrans.com sudah tidak ada.
     }
 }
 

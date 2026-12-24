@@ -1,53 +1,37 @@
 package com.example.foodlink_mobile.ui.screens.detail
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.DetailTransaksiResponse
+import com.example.foodlink_mobile.data.StatusPesanan
+import com.example.foodlink_mobile.data.StatusPesananResponse
+import com.example.foodlink_mobile.data.TagihanMidtrans
 import com.example.foodlink_mobile.ui.components.UiState
+import com.example.foodlink_mobile.utils.Formatters
+import com.example.foodlink_mobile.utils.Resource
 import com.example.foodlink_mobile.utils.SessionManager
-import com.example.foodlink_mobile.utils.awaitResponse
+import com.example.foodlink_mobile.utils.ambil
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.concurrent.TimeUnit
 
 /**
- * State layar Detail Transaksi.
+ * State layar Detail Transaksi, termasuk seluruh urusan membayar pesanan yang masih menunggu.
  *
- * KENAPA DIPINDAH KE ViewModel:
- * DetailTransaksiActivity lama memegang currentDetailData, currentSnapToken,
- * currentTotalBayar dan countDownTimer sebagai field Activity
- * (DetailTransaksiActivity.kt:64-70). Putar layar saat menunggu pembayaran dan
- * seluruh layar dimuat ulang dari nol: hitung mundur mulai lagi, nomor VA berkedip
- * hilang lalu muncul. Di sini semuanya bertahan.
- *
- * SATU CountDownTimer YANG BOCOR:
- * countDownTimer lama hanya dibatalkan di onDestroy. Setiap kali getDetailTransaksi()
- * berhasil dan status masih Pending, mulaiCountdown() membuat timer BARU — dan yang
- * lama memang dibatalkan di awal fungsi, tapi refresh yang dipicu onFinish() bisa
- * menumpuk. Di sini hitung mundur adalah satu Job coroutine yang terikat
- * viewModelScope: dibatalkan otomatis, tidak mungkin dobel.
- *
- * SEMUA PERMUKAAN API DIPERTAHANKAN PERSIS:
- * getDetailTransaksi, cekStatusTransaksi, gantiMetodePoin, batalkanTransaksi dan
- * getProfile dipanggil dengan endpoint, header dan urutan yang sama. Yang berubah
- * hanya callback Retrofit -> coroutine (lewat awaitResponse) supaya request ikut
- * dibatalkan saat layar ditutup — callback lama tetap berjalan dan menyentuh View
- * yang sudah mati.
+ * Lunas atau belum selalu ditanyakan ke server. Laporan SDK Midtrans di HP tidak dipakai,
+ * karena bisa keliru atau tidak sampai (misalnya aplikasi ditutup di tengah pembayaran).
  */
 class DetailTransaksiViewModel(app: Application) : AndroidViewModel(app) {
 
-    /** Perintah satu kali ke Activity (SDK pihak ketiga / navigasi). */
+    /** Perintah satu kali ke Activity (halaman bayar / navigasi). */
     sealed interface Aksi {
-        data class BukaMidtrans(val snapToken: String) : Aksi
+        data class BukaMidtrans(val tagihan: TagihanMidtrans) : Aksi
         data class KeHalamanSukses(val kodeTransaksi: String, val totalBayar: Int) : Aksi
         data object Tutup : Aksi
     }
@@ -59,7 +43,10 @@ class DetailTransaksiViewModel(app: Application) : AndroidViewModel(app) {
         data class Info(val judul: String, val isi: String) : Dialog
     }
 
-    /** Hasil hitung mundur batas pembayaran. */
+    /** Aksi yang sedang berjalan. */
+    enum class Proses { CEK_STATUS, MEMBATALKAN, BAYAR_POIN }
+
+    /** Hitung mundur batas pembayaran. */
     data class HitungMundur(
         val teks: String,
         val mendesak: Boolean = false,
@@ -75,11 +62,8 @@ class DetailTransaksiViewModel(app: Application) : AndroidViewModel(app) {
     private val _hitungMundur = MutableStateFlow<HitungMundur?>(null)
     val hitungMundur: StateFlow<HitungMundur?> = _hitungMundur.asStateFlow()
 
-    private val _sedangCekStatus = MutableStateFlow(false)
-    val sedangCekStatus: StateFlow<Boolean> = _sedangCekStatus.asStateFlow()
-
-    private val _sedangBatalkan = MutableStateFlow(false)
-    val sedangBatalkan: StateFlow<Boolean> = _sedangBatalkan.asStateFlow()
+    private val _proses = MutableStateFlow<Proses?>(null)
+    val proses: StateFlow<Proses?> = _proses.asStateFlow()
 
     private val _sedangMenyegarkan = MutableStateFlow(false)
     val sedangMenyegarkan: StateFlow<Boolean> = _sedangMenyegarkan.asStateFlow()
@@ -94,183 +78,151 @@ class DetailTransaksiViewModel(app: Application) : AndroidViewModel(app) {
     val aksi: StateFlow<Aksi?> = _aksi.asStateFlow()
 
     private var kodeTransaksi: String = ""
-    private var totalBayarTerakhir: Int = 0
     private var timerJob: Job? = null
     private var sudahMulai = false
 
+    private val data: DetailTransaksiResponse?
+        get() = (_state.value as? UiState.Success)?.data
+
     // ------------------------------------------------------------------ SIKLUS
 
-    fun mulai(kode: String) {
+    /** @param langsungBayar buka halaman bayar begitu datanya siap (baru saja checkout) */
+    fun mulai(kode: String, langsungBayar: Boolean = false) {
         if (sudahMulai) return
         sudahMulai = true
         kodeTransaksi = kode
 
         if (kode.isBlank()) {
-            _pesan.value = "Kode transaksi tidak ditemukan"
             _aksi.value = Aksi.Tutup
             return
         }
-        muat(pertamaKali = true)
+        viewModelScope.launch {
+            muatDetail()
+            if (langsungBayar && data?.menungguBayar == true) bayarSekarang()
+        }
     }
 
-    fun muatUlang() = muat(pertamaKali = false)
-
-    private fun muat(pertamaKali: Boolean) {
-        val token = session.getToken()
-        if (token == null) {
-            _state.value = UiState.Error("Sesi berakhir, silakan login kembali")
-            return
-        }
-
-        viewModelScope.launch {
-            if (pertamaKali) _state.value = UiState.Loading else _sedangMenyegarkan.value = true
-
-            try {
-                val response = api.getDetailTransaksi("Bearer $token", kodeTransaksi).awaitResponse()
-                if (response.isSuccessful) {
-                    val data = response.body()
-                    if (data != null) {
-                        totalBayarTerakhir = data.rincianBiaya.totalBayar
-                        _state.value = UiState.Success(data)
-                        aturHitungMundur(data)
-                    } else {
-                        tandaiGagal("Data transaksi kosong", pertamaKali)
-                    }
-                } else {
-                    tandaiGagal("Gagal memuat data (${response.code()})", pertamaKali)
-                }
-            } catch (e: Exception) {
-                tandaiGagal("Koneksi gagal: ${e.message ?: "tidak diketahui"}", pertamaKali)
-            }
-
-            _sedangMenyegarkan.value = false
-        }
+    fun muatUlang() {
+        viewModelScope.launch { muatDetail() }
     }
 
     /**
-     * Kegagalan saat menyegarkan TIDAK menghapus data yang sudah tampil.
-     * Kode lama memakai Toast untuk semua kegagalan; kalau refresh gagal, layar
-     * tetap menampilkan data lama tanpa penjelasan. Di sini: gagal saat pemuatan
-     * pertama -> layar error dengan tombol coba lagi; gagal saat refresh -> data
-     * lama dipertahankan, pesan lewat snackbar.
+     * Dipanggil setiap kali layar tampil. Setelah halaman bayar ditutup (atau aplikasi dibuka
+     * lagi dari latar belakang), inilah yang mencari tahu apakah pembayarannya sudah masuk.
      */
-    private fun tandaiGagal(pesanError: String, pertamaKali: Boolean) {
-        if (pertamaKali || _state.value !is UiState.Success) {
-            _state.value = UiState.Error(pesanError)
-        } else {
-            _pesan.value = pesanError
+    fun saatTampil() {
+        if (data?.menungguBayar == true) periksaStatus(atasPermintaan = false)
+    }
+
+    /**
+     * Kegagalan saat menyegarkan TIDAK menghapus data yang sudah tampil: cukup lewat snackbar.
+     * Layar kesalahan hanya muncul bila memang belum ada data sama sekali.
+     */
+    private suspend fun muatDetail() {
+        if (data == null) _state.value = UiState.Loading else _sedangMenyegarkan.value = true
+
+        when (val hasil = api.getDetailTransaksi(session.bearer(), kodeTransaksi).ambil()) {
+            is Resource.Success -> {
+                _state.value = UiState.Success(hasil.data)
+                aturHitungMundur(hasil.data)
+            }
+
+            is Resource.Error ->
+                if (data == null) _state.value = UiState.Error(hasil.message)
+                else _pesan.value = hasil.message
         }
+
+        _sedangMenyegarkan.value = false
     }
 
     // ----------------------------------------------------------- HITUNG MUNDUR
 
     /**
-     * Hitung mundur 10 menit dari waktu transaksi — aturan yang sama persis dengan
-     * mulaiCountdown() lama (DetailTransaksiActivity.kt:242-299), termasuk daftar
-     * format tanggal yang dicoba dan ambang 5 menit untuk warna merah.
-     *
-     * Bedanya: ini coroutine, bukan CountDownTimer. CountDownTimer memegang Handler
-     * yang terikat Activity; kalau Activity mati sebelum onDestroy sempat jalan,
-     * tick berikutnya menyentuh TextView yang sudah lepas. viewModelScope membatalkan
-     * job ini secara otomatis.
+     * Sisa waktunya dari server, lalu dihitung turun dengan jam internal HP yang tidak
+     * terpengaruh bila pengguna mengubah tanggal atau jamnya.
      */
     private fun aturHitungMundur(data: DetailTransaksiResponse) {
         timerJob?.cancel()
 
-        if (data.status != STATUS_PENDING) {
+        val sisaDetik = data.sisaDetik
+        if (!data.menungguBayar || sisaDetik == null) {
             _hitungMundur.value = null
             return
         }
 
-        val tanggal = data.tanggal
-        if (tanggal.isBlank()) {
-            _hitungMundur.value = HitungMundur("Bayar sebelum: -")
-            return
-        }
-
-        val waktuTransaksi = parseTanggal(tanggal)
-        if (waktuTransaksi == null) {
-            _hitungMundur.value = HitungMundur("Bayar sebelum: $tanggal")
-            return
-        }
-
-        val batasMs = waktuTransaksi.time + TimeUnit.MINUTES.toMillis(BATAS_BAYAR_MENIT)
-
+        val batas = SystemClock.elapsedRealtime() + sisaDetik * 1000
         timerJob = viewModelScope.launch {
-            while (true) {
-                val sisa = batasMs - System.currentTimeMillis()
-                if (sisa <= 0) {
-                    _hitungMundur.value =
-                        HitungMundur("Waktu pembayaran habis", mendesak = true, habis = true)
-                    // Perilaku onFinish() lama: menyegarkan status dari server.
-                    muatUlang()
-                    return@launch
-                }
-
-                val jam = TimeUnit.MILLISECONDS.toHours(sisa)
-                val menit = TimeUnit.MILLISECONDS.toMinutes(sisa) % 60
-                val detik = TimeUnit.MILLISECONDS.toSeconds(sisa) % 60
-
+            do {
+                val sisa = (batas - SystemClock.elapsedRealtime() + 999) / 1000
                 _hitungMundur.value = HitungMundur(
-                    teks = "%02d:%02d:%02d".format(jam, menit, detik),
-                    mendesak = sisa < TimeUnit.MINUTES.toMillis(AMBANG_MENDESAK_MENIT)
+                    teks = Formatters.sisaWaktu(sisa),
+                    mendesak = sisa < AMBANG_MENDESAK_DETIK,
+                    habis = sisa <= 0
                 )
                 delay(1000)
-            }
+            } while (sisa > 0)
         }
-    }
-
-    private fun parseTanggal(raw: String): Date? {
-        for (pola in FORMAT_TANGGAL) {
-            val hasil = runCatching {
-                SimpleDateFormat(pola, Locale.getDefault()).parse(raw)
-            }.getOrNull()
-            if (hasil != null) return hasil
-        }
-        return null
     }
 
     // ------------------------------------------------------------------- AKSI
 
-    fun bayarUlang() {
-        val snapToken = (_state.value as? UiState.Success)?.data?.snapToken
-        if (snapToken.isNullOrEmpty()) {
-            _pesan.value = "Token tidak tersedia"
+    /**
+     * Hanya satu aksi pada satu waktu, jadi ketukan ganda tidak mengirim permintaan kedua.
+     *
+     * @param otomatis dijalankan aplikasi sendiri, jadi tidak perlu memberi tahu bila dilewati
+     */
+    private fun jalankan(proses: Proses, otomatis: Boolean = false, kerja: suspend () -> Unit) {
+        if (_proses.value != null) {
+            if (!otomatis) _pesan.value = "Tunggu sebentar, permintaan sebelumnya masih diproses."
             return
         }
-        _aksi.value = Aksi.BukaMidtrans(snapToken)
-    }
-
-    /** Dipanggil setelah UI Midtrans ditutup — status apa pun berujung refresh. */
-    fun hasilMidtrans(status: String?) {
-        when (status) {
-            "success", "settlement", "capture" -> _pesan.value = "Pembayaran Berhasil!"
-            "pending" -> _pesan.value = "Menunggu konfirmasi pembayaran..."
-        }
-        muatUlang()
-    }
-
-    fun cekStatus() {
-        if (_sedangCekStatus.value) return
-        val token = session.getToken() ?: return
-
-        _sedangCekStatus.value = true
+        _proses.value = proses
         viewModelScope.launch {
             try {
-                val response = api.cekStatusTransaksi("Bearer $token", kodeTransaksi).awaitResponse()
-                if (response.isSuccessful) {
-                    val statusBaru = response.body()?.get("status")?.toString().orEmpty()
-                    if (statusBaru in STATUS_LUNAS) {
-                        _pesan.value = "Pembayaran terverifikasi!"
-                        muatUlang()
-                    } else {
-                        _pesan.value = "Pembayaran belum terkonfirmasi"
-                    }
-                }
-            } catch (e: Exception) {
-                _pesan.value = "Koneksi gagal"
+                kerja()
+            } finally {
+                _proses.value = null
             }
-            _sedangCekStatus.value = false
+        }
+    }
+
+    fun bayarSekarang() {
+        val tagihan = data?.tagihan
+        if (tagihan == null) {
+            _pesan.value = "Halaman pembayaran belum tersedia. Silakan muat ulang."
+            return
+        }
+        _aksi.value = Aksi.BukaMidtrans(tagihan)
+    }
+
+    fun gagalMembukaPembayaran() {
+        _pesan.value = "Halaman pembayaran tidak bisa dibuka. Pastikan ada aplikasi browser di HP Anda."
+    }
+
+    fun cekStatus() = periksaStatus(atasPermintaan = true)
+
+    private fun periksaStatus(atasPermintaan: Boolean) = jalankan(
+        Proses.CEK_STATUS, otomatis = !atasPermintaan
+    ) {
+        when (val hasil = api.cekStatusTransaksi(session.bearer(), kodeTransaksi).ambil()) {
+            is Resource.Success -> terapkanStatus(hasil.data, atasPermintaan)
+            is Resource.Error -> _pesan.value = hasil.message
+        }
+    }
+
+    private suspend fun terapkanStatus(status: StatusPesananResponse, atasPermintaan: Boolean) {
+        if (StatusPesanan.lunas(status.status)) {
+            _aksi.value = Aksi.KeHalamanSukses(kodeTransaksi, status.totalHarga)
+            return
+        }
+
+        // Nomor VA atau alasan batalnya baru ada di detail.
+        muatDetail()
+
+        if (status.status == StatusPesanan.BATAL) {
+            _pesan.value = status.alasanBatal ?: "Pesanan ini sudah dibatalkan."
+        } else if (atasPermintaan) {
+            _pesan.value = "Pembayaran belum kami terima."
         }
     }
 
@@ -284,112 +236,64 @@ class DetailTransaksiViewModel(app: Application) : AndroidViewModel(app) {
 
     fun batalkanTransaksi() {
         _dialog.value = null
-        if (_sedangBatalkan.value) return
-        val token = session.getToken() ?: return
-
-        _sedangBatalkan.value = true
-        viewModelScope.launch {
-            try {
-                val response = api.batalkanTransaksi("Bearer $token", kodeTransaksi).awaitResponse()
-                if (response.isSuccessful) {
-                    _pesan.value = "Transaksi berhasil dibatalkan"
-                    muatUlang()
-                } else {
-                    _pesan.value = "Gagal membatalkan (${response.code()})"
-                }
-            } catch (e: Exception) {
-                _pesan.value = "Koneksi gagal: ${e.message ?: "tidak diketahui"}"
+        jalankan(Proses.MEMBATALKAN) {
+            val hasil = api.batalkanTransaksi(session.bearer(), kodeTransaksi)
+                .ambil("Pesanan tidak bisa dibatalkan.")
+            muatDetail() // Gagal pun dimuat ulang: mungkin statusnya sudah berubah.
+            _pesan.value = when (hasil) {
+                is Resource.Success -> hasil.data.message ?: "Transaksi berhasil dibatalkan"
+                is Resource.Error -> hasil.message
             }
-            _sedangBatalkan.value = false
         }
     }
 
     // ---------------------------------------------------------- GANTI METODE
 
-    /**
-     * Membuka panel ganti metode dan memuat saldo poin.
-     *
-     * Kode lama membangun AlertDialog dari dialog_ganti_metode.xml lalu mengisi
-     * TextView-nya dari dalam callback Retrofit — kalau user menutup dialog sebelum
-     * respons tiba, callback tetap menulis ke view yang sudah dilepas. Di sini
-     * saldo hanyalah state; dialog yang sudah tertutup tidak menerima apa pun.
-     */
+    /** Saldo dimuat setelah panelnya terbuka, supaya ketukan langsung terasa ditanggapi. */
     fun bukaGantiMetode() {
         _dialog.value = Dialog.GantiMetode()
-        val token = session.getToken() ?: ""
 
         viewModelScope.launch {
-            val poin = try {
-                val response = api.getProfile("Bearer $token").awaitResponse()
-                if (response.isSuccessful) response.body()?.user?.poin else null
-            } catch (e: Exception) {
-                null
-            }
+            val hasil = api.getProfile(session.bearer()).ambil()
+            val poin = (hasil as? Resource.Success)?.data?.user?.poin
 
-            // Hanya perbarui kalau dialognya masih yang sama.
-            val sekarang = _dialog.value
-            if (sekarang is Dialog.GantiMetode) {
+            // Panelnya bisa sudah ditutup sebelum jawaban datang.
+            if (_dialog.value is Dialog.GantiMetode) {
                 _dialog.value = Dialog.GantiMetode(saldoPoin = poin, gagalMuat = poin == null)
             }
         }
     }
 
-    fun totalBayar(): Int = totalBayarTerakhir
+    fun totalBayar(): Int = data?.rincianBiaya?.totalBayar ?: 0
 
     fun bayarDenganPoin() {
         _dialog.value = null
-        val token = session.getToken() ?: return
-
-        _sedangBatalkan.value = false
-        viewModelScope.launch {
-            try {
-                val response = api.gantiMetodePoin("Bearer $token", kodeTransaksi).awaitResponse()
-                if (response.isSuccessful) {
-                    _pesan.value = "Berhasil dibayar dengan poin!"
-                    _aksi.value = Aksi.KeHalamanSukses(kodeTransaksi, totalBayarTerakhir)
-                } else {
-                    val err = response.errorBody()?.string() ?: "Gagal"
-                    _pesan.value = "Gagal: $err"
+        jalankan(Proses.BAYAR_POIN) {
+            val hasil = api.gantiMetodePoin(session.bearer(), kodeTransaksi)
+                .ambil("Pembayaran dengan poin gagal.")
+            when (hasil) {
+                is Resource.Success -> _aksi.value = Aksi.KeHalamanSukses(kodeTransaksi, totalBayar())
+                is Resource.Error -> {
+                    muatDetail()
+                    _pesan.value = hasil.message
                 }
-            } catch (e: Exception) {
-                _pesan.value = "Error: ${e.message ?: "tidak diketahui"}"
             }
         }
     }
 
-    /**
-     * Pilihan Midtrans di panel ganti metode.
-     * Aturannya sama dengan kode lama: kalau VA sudah terbit, user harus membatalkan
-     * transaksi dulu; kalau belum, ambil snapToken terbaru lalu buka Midtrans.
-     */
+    /** Setelah nomor VA terbit, bank lain hanya bisa dipilih lewat pesanan baru. */
     fun pilihMidtransDariGantiMetode() {
-        val data = (_state.value as? UiState.Success)?.data ?: return
+        val data = data ?: return
         _dialog.value = null
 
-        if (!data.vaNumber.isNullOrEmpty()) {
+        if (data.vaNumber.isNullOrEmpty()) {
+            bayarSekarang()
+        } else {
             _dialog.value = Dialog.Info(
                 judul = "Ganti Metode Midtrans",
                 isi = "Anda sudah memiliki tagihan ${labelMetode(data)}. " +
-                    "Silakan batalkan transaksi ini terlebih dahulu jika ingin memilih bank lain."
+                    "Silakan batalkan transaksi ini terlebih dahulu jika ingin memilih cara bayar lain."
             )
-            return
-        }
-
-        val token = session.getToken() ?: return
-        viewModelScope.launch {
-            try {
-                val response = api.getDetailTransaksi("Bearer $token", kodeTransaksi).awaitResponse()
-                if (response.isSuccessful) {
-                    val snapToken = response.body()?.snapToken
-                    if (!snapToken.isNullOrEmpty()) {
-                        _aksi.value = Aksi.BukaMidtrans(snapToken)
-                    } else {
-                        _pesan.value = "Token pembayaran tidak tersedia"
-                    }
-                }
-            } catch (e: Exception) {
-                _pesan.value = "Gagal menghubungi server"
-            }
         }
     }
 
@@ -407,41 +311,29 @@ class DetailTransaksiViewModel(app: Application) : AndroidViewModel(app) {
         _aksi.value = null
     }
 
-    override fun onCleared() {
-        super.onCleared()
-        timerJob?.cancel()
-    }
-
     companion object {
-        const val STATUS_PENDING = "Pending"
-        private const val BATAS_BAYAR_MENIT = 10L
-        private const val AMBANG_MENDESAK_MENIT = 5L
-        private val STATUS_LUNAS = setOf("Paid", "Siap Diambil", "Selesai")
-        private val FORMAT_TANGGAL = arrayOf(
-            "yyyy-MM-dd HH:mm:ss",
-            "dd MMM yyyy, HH:mm",
-            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
-        )
+        private const val AMBANG_MENDESAK_DETIK = 5 * 60
 
-        /** Pemetaan payment_type -> nama yang dibaca manusia. Disalin persis. */
+        /** Nama cara bayar yang mudah dibaca, dari payment_type dan nama bank kiriman Midtrans. */
         fun labelMetode(data: DetailTransaksiResponse): String {
-            val type = data.paymentType?.lowercase() ?: ""
-            val bank = data.bank?.uppercase() ?: ""
+            val type = data.paymentType?.lowercase().orEmpty()
+            val bank = data.bank?.uppercase().orEmpty()
 
             return when {
-                type.contains("bca") || bank == "BCA" -> "BCA Virtual Account"
-                type.contains("bni") || bank == "BNI" -> "BNI Virtual Account"
-                type.contains("bri") || bank == "BRI" -> "BRI Virtual Account"
-                type.contains("mandiri") || type.contains("echannel") || bank == "MANDIRI" -> "Mandiri Bill"
-                type.contains("permata") || bank == "PERMATA" -> "Permata Virtual Account"
-                type.contains("gopay") -> "GoPay"
-                type.contains("shopeepay") -> "ShopeePay"
-                type.contains("qris") -> "QRIS"
-                type.contains("cstore") || type.contains("alfamart") || type.contains("indomaret") ->
-                    "Gerai Retail (Minimarket)"
-                type == "bank_transfer" -> if (bank.isNotEmpty()) "Transfer Bank $bank" else "Transfer Bank"
-                type.isEmpty() -> "Midtrans"
-                else -> data.paymentType?.replace("_", " ")?.uppercase() ?: "Midtrans"
+                type == "echannel" || bank == "MANDIRI" -> "Mandiri Bill"
+                type == "bank_transfer" && bank.isNotEmpty() -> "$bank Virtual Account"
+                type == "bank_transfer" -> "Transfer Bank"
+                type == "cstore" -> when (bank) {
+                    "INDOMARET" -> "Indomaret"
+                    "ALFAMART" -> "Alfamart"
+                    else -> "Gerai Minimarket"
+                }
+                type == "gopay" -> "GoPay"
+                type == "shopeepay" -> "ShopeePay"
+                type.endsWith("qris") -> "QRIS"
+                type == "credit_card" -> "Kartu Kredit"
+                type.isEmpty() -> data.metodePembayaran ?: "Midtrans"
+                else -> type.replace('_', ' ').replaceFirstChar(Char::uppercase)
             }
         }
     }

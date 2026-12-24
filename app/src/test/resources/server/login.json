@@ -1,0 +1,17 @@
+{
+  "user": {
+    "user_id": 1,
+    "nama_lengkap": "Pembeli Contoh",
+    "email": "pembeli@contoh.test",
+    "email_verified_at": null,
+    "nomor_telepon": "081200000001",
+    "foto_profil": null,
+    "poin_reward": 950430,
+    "created_at": "2026-12-24 02:21:39",
+    "updated_at": "2026-12-24 03:14:38",
+    "status_akun": "Aktif",
+    "alasan_blokir": null,
+    "jenis_kelamin": null
+  },
+  "token": "token-contoh"
+}

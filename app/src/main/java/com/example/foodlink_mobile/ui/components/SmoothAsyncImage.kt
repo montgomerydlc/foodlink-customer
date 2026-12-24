@@ -2,11 +2,13 @@ package com.example.foodlink_mobile.ui.components
 
 import android.util.Base64
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BrokenImage
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -48,6 +51,8 @@ import com.example.foodlink_mobile.ui.theme.Motion
  * KENAPA ADA ANIMASI SKALA:
  * Selain fade, gambar naik dari 1.04x ke 1.0x. Gerakan mikro ini meniru "settle"
  * pada foto Telegram — otak membacanya sebagai objek yang mendarat, bukan tempelan.
+ *
+ * @param ikonKosong ditampilkan bila memang tidak ada fotonya, karena tidak ada yang ditunggu
  */
 @Composable
 fun SmoothAsyncImage(
@@ -55,7 +60,8 @@ fun SmoothAsyncImage(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
-    shape: androidx.compose.ui.graphics.Shape? = null
+    shape: androidx.compose.ui.graphics.Shape? = null,
+    ikonKosong: ImageVector = Icons.Rounded.Restaurant
 ) {
     val context = LocalContext.current
 
@@ -73,6 +79,21 @@ fun SmoothAsyncImage(
     }
 
     val boxModifier = if (shape != null) modifier.clip(shape) else modifier
+
+    if (model == null) {
+        Box(
+            modifier = boxModifier.background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = ikonKosong,
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp)
+            )
+        }
+        return
+    }
 
     Box(modifier = boxModifier, contentAlignment = Alignment.Center) {
         SubcomposeAsyncImage(

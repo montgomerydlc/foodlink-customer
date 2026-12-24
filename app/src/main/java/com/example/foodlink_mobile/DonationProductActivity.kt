@@ -1,6 +1,5 @@
 package com.example.foodlink_mobile
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,7 +19,7 @@ import com.example.foodlink_mobile.utils.finishSmooth
  * Memakai KatalogScreen dan KatalogViewModel yang sama dengan Flash Sale;
  * hanya tipe sumber datanya yang berbeda.
  */
-class DonationProductActivity : ComponentActivity() {
+class DonationProductActivity : ComponentActivity(), PerluLogin {
 
     private val viewModel: KatalogViewModel by viewModels()
 
@@ -41,11 +40,7 @@ class DonationProductActivity : ComponentActivity() {
                     onBack = { finishSmooth() },
                     onRetry = { viewModel.muatUlang() },
                     onItemClick = { produk ->
-                        startActivity(
-                            Intent(this, ShopDetailActivity::class.java)
-                                .putExtra("MITRA_ID", produk.mitraId)
-                                .putExtra("MITRA_NAME", produk.namaToko ?: "Detail Toko")
-                        )
+                        startActivity(ShopDetailActivity.intent(this, produk.mitraId, produk.namaToko))
                     }
                 )
             }

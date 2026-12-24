@@ -1,0 +1,16 @@
+{
+  "topup_id": "TOPUP-1-1798056914-TOGBXI",
+  "jumlah": 50000,
+  "poin_didapat": 50000,
+  "status": "pending",
+  "waktu": "2026-12-24 03:15:14",
+  "batas_bayar": "2026-12-25 03:15:14",
+  "sisa_detik": 86399,
+  "snap_token": "token-contoh",
+  "redirect_url": "http://midtrans.contoh.test/bayar/TOPUP-1-1798056914-TOGBXI",
+  "midtrans": {
+    "client_key": "kunci-klien-contoh",
+    "is_production": false
+  },
+  "poin_sekarang": 922790
+}

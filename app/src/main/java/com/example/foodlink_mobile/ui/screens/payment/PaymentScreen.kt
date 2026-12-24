@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -38,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -56,18 +58,21 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.foodlink_mobile.data.HitungResponse
 import com.example.foodlink_mobile.data.Produk
-import com.example.foodlink_mobile.data.VoucherModel
 import com.example.foodlink_mobile.ui.components.FoodLinkTopBar
+import com.example.foodlink_mobile.ui.components.ShimmerBox
 import com.example.foodlink_mobile.ui.components.SmoothAsyncImage
+import com.example.foodlink_mobile.ui.components.UiState
 import com.example.foodlink_mobile.ui.components.bouncyClickable
 import com.example.foodlink_mobile.ui.components.isScrolled
+import com.example.foodlink_mobile.ui.components.shimmerBrush
 import com.example.foodlink_mobile.ui.components.slideDownExit
 import com.example.foodlink_mobile.ui.components.slideUpEnter
 import com.example.foodlink_mobile.ui.theme.Motion
 import com.example.foodlink_mobile.utils.Formatters
 
-/** Satu baris rincian pesanan. Menyatukan dua list paralel lama (listProduk + listQty). */
+/** Satu baris rincian pesanan. */
 data class ItemCheckout(val produk: Produk, val qty: Int)
 
 /**
@@ -111,20 +116,16 @@ data class ItemCheckout(val produk: Produk, val qty: Int)
  *
  * 7. Tombol back memakai @drawable/ic_launcher_foreground (activity_payment.xml:21).
  *
- * PERILAKU YANG DIPERTAHANKAN PERSIS:
- * - metode default = Saldo Poin; Midtrans hanya dipakai kalau user memilihnya
- * - "Pakai" mengirim kode yang diketik; "Lihat Voucher Tersedia" membuka VoucherActivity
- * - total yang dikirim ke halaman sukses tetap totalBayar (sudah didiskon)
+ * Metode bawaannya Saldo Poin; Midtrans hanya dipakai kalau pengguna memilihnya. Semua angka
+ * biaya datang dari server, layar ini tidak menghitung apa pun sendiri.
  */
 @Composable
 fun PaymentScreen(
     items: List<ItemCheckout>,
-    totalHarga: Int,
-    nominalDiskon: Int,
-    totalBayar: Int,
+    biaya: UiState<HitungResponse>,
     kodeVoucher: String,
     onKodeVoucherChange: (String) -> Unit,
-    voucherTerpasang: VoucherModel?,
+    sedangMenghitung: Boolean,
     sedangValidasiVoucher: Boolean,
     sedangMemproses: Boolean,
     metodeMidtrans: Boolean,
@@ -132,6 +133,8 @@ fun PaymentScreen(
     onApplyVoucher: () -> Unit,
     onCariVoucher: () -> Unit,
     onHapusVoucher: () -> Unit,
+    onTopUp: () -> Unit,
+    onHitungUlang: () -> Unit,
     onBayar: () -> Unit,
     onBack: () -> Unit,
     pesan: String?,
@@ -141,9 +144,17 @@ fun PaymentScreen(
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val hitungan = (biaya as? UiState.Success)?.data
+    val total = hitungan?.rincian?.totalBayar
+    val gratis = total == 0
+    val poinKurang = if (hitungan == null) 0 else hitungan.rincian.totalBayar - hitungan.poinSaya
+
     LaunchedEffect(pesan) {
         pesan?.let {
-            snackbarHostState.showSnackbar(it)
+            snackbarHostState.showSnackbar(
+                message = it,
+                duration = if (it.length > 70) SnackbarDuration.Long else SnackbarDuration.Short
+            )
             onPesanDitampilkan()
         }
     }
@@ -161,10 +172,14 @@ fun PaymentScreen(
         },
         bottomBar = {
             FooterPembayaran(
-                nominalDiskon = nominalDiskon,
-                totalBayar = totalBayar,
+                totalBayar = total,
                 sedangMemproses = sedangMemproses,
-                metodeMidtrans = metodeMidtrans,
+                aktif = total != null && !sedangMenghitung && (gratis || metodeMidtrans || poinKurang <= 0),
+                labelTombol = when {
+                    gratis -> "Pesan Gratis"
+                    metodeMidtrans -> "Lanjut ke Pembayaran"
+                    else -> "Bayar dengan Poin"
+                },
                 onBayar = onBayar
             )
         },
@@ -194,17 +209,26 @@ fun PaymentScreen(
                 BarisItemCheckout(item, modifier = Modifier.animateItem())
             }
 
-            item(key = "subtotal") {
-                BarisSubtotal(totalHarga)
+            item(key = "biaya") {
+                RincianBiaya(biaya = biaya, onCobaLagi = onHitungUlang)
             }
 
-            item(key = "judul-metode") {
-                Spacer(Modifier.height(6.dp))
-                JudulBagian("Metode Pembayaran")
-            }
+            // Pesanan gratis tidak ditagih, jadi tidak ada metode yang perlu dipilih.
+            if (!gratis) {
+                item(key = "judul-metode") {
+                    Spacer(Modifier.height(6.dp))
+                    JudulBagian("Metode Pembayaran")
+                }
 
-            item(key = "metode") {
-                PilihanMetode(metodeMidtrans = metodeMidtrans, onMetodeChange = onMetodeChange)
+                item(key = "metode") {
+                    PilihanMetode(
+                        metodeMidtrans = metodeMidtrans,
+                        onMetodeChange = onMetodeChange,
+                        saldoPoin = hitungan?.poinSaya,
+                        poinKurang = poinKurang,
+                        onTopUp = onTopUp
+                    )
+                }
             }
 
             item(key = "judul-voucher") {
@@ -216,7 +240,8 @@ fun PaymentScreen(
                 BagianVoucher(
                     kodeVoucher = kodeVoucher,
                     onKodeVoucherChange = onKodeVoucherChange,
-                    voucherTerpasang = voucherTerpasang,
+                    voucherTerpasang = hitungan?.kodeVoucher,
+                    potongan = hitungan?.rincian?.potonganVoucher ?: 0,
                     sedangValidasi = sedangValidasiVoucher,
                     onApply = onApplyVoucher,
                     onCari = onCariVoucher,
@@ -247,13 +272,7 @@ private fun JudulBagian(teks: String, keterangan: String? = null) {
     }
 }
 
-/**
- * Satu baris pesanan.
- *
- * Subtotal per item SEKARANG DITAMPILKAN. CartAdapter.kt:35 sudah menghitungnya
- * tapi hasilnya dibuang (baris penampilnya dikomentari di CartAdapter.kt:44), jadi
- * user harus mengalikan sendiri di kepala untuk mengecek total.
- */
+/** Satu baris pesanan, lengkap dengan waktu pengambilannya. */
 @Composable
 private fun BarisItemCheckout(item: ItemCheckout, modifier: Modifier = Modifier) {
     Surface(
@@ -286,16 +305,33 @@ private fun BarisItemCheckout(item: ItemCheckout, modifier: Modifier = Modifier)
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${Formatters.rupiah(item.produk.hargaDiskon)} × ${item.qty}",
+                    text = "${Formatters.rupiah(item.produk.harga)} × ${item.qty}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Formatters.waktuAmbil(item.produk.waktuAmbilMulai, item.produk.waktuAmbilSelesai)?.let { waktu ->
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.AccessTime,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "Ambil $waktu",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
 
             Spacer(Modifier.width(8.dp))
 
             Text(
-                text = Formatters.rupiah(item.produk.hargaDiskon * item.qty),
+                text = Formatters.rupiah(item.produk.harga * item.qty),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -304,25 +340,86 @@ private fun BarisItemCheckout(item: ItemCheckout, modifier: Modifier = Modifier)
     }
 }
 
+/** Semua yang membentuk total, supaya tidak ada biaya yang baru terlihat setelah membayar. */
 @Composable
-private fun BarisSubtotal(totalHarga: Int) {
-    Row(
+private fun RincianBiaya(biaya: UiState<HitungResponse>, onCobaLagi: () -> Unit) {
+    Column(
         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        when (biaya) {
+            is UiState.Success -> {
+                val rincian = biaya.data.rincian
+                BarisBiaya("Subtotal", rincian.totalProduk)
+                AnimatedVisibility(
+                    visible = rincian.potonganVoucher > 0,
+                    enter = slideUpEnter,
+                    exit = slideDownExit
+                ) {
+                    BarisBiaya("Potongan Voucher", -rincian.potonganVoucher, MaterialTheme.colorScheme.error)
+                }
+                BarisBiaya("PPN", rincian.biayaPpn)
+                BarisBiaya("Biaya Layanan", rincian.biayaLayanan)
+            }
+
+            is UiState.Error -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = biaya.message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.weight(1f)
+                )
+                TautanTeks("Coba lagi", onCobaLagi)
+            }
+
+            else -> {
+                val brush = shimmerBrush()
+                repeat(3) { ShimmerBox(brush, Modifier.fillMaxWidth().height(18.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BarisBiaya(
+    label: String,
+    nilai: Int,
+    warna: Color = MaterialTheme.colorScheme.onSurfaceVariant
+) {
+    // Angkanya bergerak ke nilai baru, sehingga terbaca sebagai akibat dari voucher yang dipasang.
+    val nilaiAnimasi by animateIntAsState(
+        targetValue = nilai,
+        animationSpec = Motion.springSmooth(),
+        label = label
+    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = "Subtotal",
+            text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = warna,
             modifier = Modifier.weight(1f)
         )
         Text(
-            text = Formatters.rupiah(totalHarga),
+            text = Formatters.rupiah(nilaiAnimasi),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = if (nilai < 0) warna else MaterialTheme.colorScheme.onSurface
         )
     }
+}
+
+@Composable
+private fun TautanTeks(teks: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Text(
+        text = teks,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .bouncyClickable(scaleDown = 0.96f, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+    )
 }
 
 /**
@@ -334,15 +431,39 @@ private fun BarisSubtotal(totalHarga: Int) {
  * Semantik dipertahankan: default Poin, Midtrans hanya jika dipilih.
  */
 @Composable
-private fun PilihanMetode(metodeMidtrans: Boolean, onMetodeChange: (Boolean) -> Unit) {
+private fun PilihanMetode(
+    metodeMidtrans: Boolean,
+    onMetodeChange: (Boolean) -> Unit,
+    saldoPoin: Int?,
+    poinKurang: Int,
+    onTopUp: () -> Unit
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         KartuMetode(
             terpilih = !metodeMidtrans,
             ikon = Icons.Rounded.AccountBalanceWallet,
             judul = "Saldo Poin",
-            keterangan = "Dipotong otomatis dari poin Anda",
+            keterangan = if (saldoPoin == null) "Dipotong otomatis dari poin Anda"
+            else "Saldo Anda: ${Formatters.number(saldoPoin)} poin",
             onClick = { onMetodeChange(false) }
         )
+        AnimatedVisibility(
+            visible = !metodeMidtrans && poinKurang > 0,
+            enter = slideUpEnter,
+            exit = slideDownExit
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Poin Anda kurang ${Formatters.number(poinKurang.coerceAtLeast(0))}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 4.dp)
+                )
+                TautanTeks("Top Up", onTopUp)
+            }
+        }
         KartuMetode(
             terpilih = metodeMidtrans,
             ikon = Icons.Rounded.CreditCard,
@@ -451,7 +572,8 @@ private fun KartuMetode(
 private fun BagianVoucher(
     kodeVoucher: String,
     onKodeVoucherChange: (String) -> Unit,
-    voucherTerpasang: VoucherModel?,
+    voucherTerpasang: String?,
+    potongan: Int,
     sedangValidasi: Boolean,
     onApply: () -> Unit,
     onCari: () -> Unit,
@@ -467,7 +589,7 @@ private fun BagianVoucher(
             enter = slideUpEnter,
             exit = slideDownExit
         ) {
-            voucherTerpasang?.let { v ->
+            voucherTerpasang?.let { kode ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -485,13 +607,13 @@ private fun BagianVoucher(
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = v.kodeVoucher,
+                            text = kode,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
-                            text = v.namaVoucher,
+                            text = "Hemat ${Formatters.rupiah(potongan)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                             maxLines = 1,
@@ -551,17 +673,7 @@ private fun BagianVoucher(
 
         Spacer(Modifier.height(8.dp))
 
-        Text(
-            text = "Lihat Voucher Tersedia",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .align(Alignment.End)
-                .clip(RoundedCornerShape(8.dp))
-                .bouncyClickable(scaleDown = 0.96f, onClick = onCari)
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-        )
+        TautanTeks("Lihat Voucher Tersedia", onCari, Modifier.align(Alignment.End))
     }
 }
 
@@ -625,21 +737,16 @@ private fun TombolPakaiVoucher(aktif: Boolean, sedangValidasi: Boolean, onClick:
  */
 @Composable
 private fun FooterPembayaran(
-    nominalDiskon: Int,
-    totalBayar: Int,
+    totalBayar: Int?,
     sedangMemproses: Boolean,
-    metodeMidtrans: Boolean,
+    aktif: Boolean,
+    labelTombol: String,
     onBayar: () -> Unit
 ) {
     val totalAnimasi by animateIntAsState(
-        targetValue = totalBayar,
+        targetValue = totalBayar ?: 0,
         animationSpec = Motion.springSmooth(),
         label = "totalBayar"
-    )
-    val diskonAnimasi by animateIntAsState(
-        targetValue = nominalDiskon,
-        animationSpec = Motion.springSmooth(),
-        label = "nominalDiskon"
     )
 
     Surface(
@@ -652,27 +759,6 @@ private fun FooterPembayaran(
                 .navigationBarsPadding()
                 .padding(16.dp)
         ) {
-            AnimatedVisibility(
-                visible = nominalDiskon > 0,
-                enter = slideUpEnter,
-                exit = slideDownExit
-            ) {
-                Row(modifier = Modifier.padding(bottom = 6.dp)) {
-                    Text(
-                        text = "Potongan Voucher",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = "-${Formatters.rupiah(diskonAnimasi)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "Total Pembayaran",
@@ -681,7 +767,7 @@ private fun FooterPembayaran(
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = Formatters.rupiah(totalAnimasi),
+                    text = if (totalBayar == null) "-" else Formatters.rupiah(totalAnimasi),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -692,7 +778,8 @@ private fun FooterPembayaran(
 
             TombolBayar(
                 sedangMemproses = sedangMemproses,
-                metodeMidtrans = metodeMidtrans,
+                aktif = aktif,
+                label = labelTombol,
                 onClick = onBayar
             )
         }
@@ -711,11 +798,12 @@ private fun FooterPembayaran(
 @Composable
 private fun TombolBayar(
     sedangMemproses: Boolean,
-    metodeMidtrans: Boolean,
+    aktif: Boolean,
+    label: String,
     onClick: () -> Unit
 ) {
     val warna by animateColorAsState(
-        targetValue = if (sedangMemproses) {
+        targetValue = if (sedangMemproses || !aktif) {
             MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
         } else {
             MaterialTheme.colorScheme.primary
@@ -731,7 +819,7 @@ private fun TombolBayar(
             .fillMaxWidth()
             .height(52.dp)
             .bouncyClickable(
-                enabled = !sedangMemproses,
+                enabled = aktif && !sedangMemproses,
                 scaleDown = 0.97f,
                 haptic = true,
                 onClick = onClick
@@ -754,11 +842,7 @@ private fun TombolBayar(
                     }
                 }
                 Text(
-                    text = when {
-                        sedangMemproses -> "Memproses..."
-                        metodeMidtrans -> "Lanjut ke Pembayaran"
-                        else -> "Bayar dengan Poin"
-                    },
+                    text = if (sedangMemproses) "Memproses..." else label,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimary

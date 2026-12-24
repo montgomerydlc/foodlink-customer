@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "reply": "### Hasil HPP\n\n| Bahan | Jumlah | Harga | Per Porsi |\n|---|---|---|---|\n| Ayam | 1 kg | Rp 35.000 | Rp 3.500 |\n| **Total HPP** | | | **Rp 6.000** |\n\n```chart\n{\"type\":\"doughnut\",\"title\":\"Komposisi <b id=bocor>Biaya</b>\",\"labels\":[\"Bahan Baku\",\"Kemasan\",\"Target Laba\"],\"data\":[5000,1000,4000],\"colors\":[\"#4DB43F\",\"#38bdf8\",\"#8b5cf6\"]}\n```\n\n```calculator\n{\"hpp\":6000,\"defaultMargin\":40,\"menu\":\"Ayam <i>Geprek</i>\"}\n```\n\nTips: jual sisa porsi lewat **Jual-Cepat**.\n\n(0 pesan sebelumnya)",
+  "session_id": 3,
+  "limit": {
+    "max": 50,
+    "used": 3,
+    "remaining": 47
+  }
+}

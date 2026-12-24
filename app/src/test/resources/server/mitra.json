@@ -1,0 +1,30 @@
+[
+  {
+    "mitra_id": 1,
+    "nama_mitra": "Dapur Contoh",
+    "alamat": "Jl. Contoh No. 1, Bandung",
+    "deskripsi": "Toko contoh untuk mencoba FoodLink.",
+    "telepon": "081200000002",
+    "jam_buka": null,
+    "jam_tutup": null,
+    "status_verifikasi": "Verified",
+    "logo_mitra": null,
+    "rating": 5,
+    "jumlah_ulasan": 1,
+    "created_at": "2026-12-24 02:21:39"
+  },
+  {
+    "mitra_id": 2,
+    "nama_mitra": "Kedai D'Kopi",
+    "alamat": "6308 Wilmer Circles\nPort Myrtleberg, NM 57737-0860",
+    "deskripsi": "Toko contoh.",
+    "telepon": "081386099693",
+    "jam_buka": null,
+    "jam_tutup": null,
+    "status_verifikasi": "Verified",
+    "logo_mitra": null,
+    "rating": null,
+    "jumlah_ulasan": 0,
+    "created_at": "2026-12-24 02:24:32"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "message": "Email harus berupa alamat email yang valid.",
+  "errors": {
+    "email": [
+      "Email harus berupa alamat email yang valid."
+    ]
+  }
+}

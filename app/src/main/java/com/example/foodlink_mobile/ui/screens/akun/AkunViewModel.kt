@@ -4,45 +4,42 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.foodlink_mobile.api.ApiClient
+import com.example.foodlink_mobile.api.keluar
+import com.example.foodlink_mobile.utils.Resource
 import com.example.foodlink_mobile.utils.SessionManager
-import com.example.foodlink_mobile.utils.awaitResponse
+import com.example.foodlink_mobile.utils.ambil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 
 /**
- * State Pengaturan Akun + Edit Profil.
+ * State Pengaturan Akun, Edit Profil, dan Keamanan Akun.
  *
- * KENAPA SATU ViewModel UNTUK DUA LAYAR:
- * Keduanya membaca sumber yang sama (SessionManager + /api/profile) dan menulis
- * ke sana juga. Dipisah, keduanya harus sepakat sendiri soal urutan simpan —
+ * KENAPA SATU ViewModel UNTUK BEBERAPA LAYAR:
+ * Semuanya membaca sumber yang sama (SessionManager + /api/profile) dan menulis
+ * ke sana juga. Dipisah, masing-masing harus sepakat sendiri soal urutan simpan —
  * itulah yang membuat versi lama menampilkan data basi setelah profil diubah:
  * AccountSettingsActivity hanya membaca session di onCreate, sedangkan
  * EditProfileActivity menutup dirinya tanpa memberi tahu siapa pun.
  * Di sini Activity memanggil [segarkanDariSession] pada onResume, jadi data
  * yang baru disimpan langsung terlihat begitu layar edit ditutup.
- *
- * PERMUKAAN API TIDAK BERUBAH:
- * getProfile("Bearer $token") dan updateProfile(token, nama, gender, email,
- * phone, password, confirm) dipanggil dengan argumen persis sama seperti
- * sebelumnya, termasuk password null saat kolomnya dikosongkan.
  */
 class AkunViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Perintah satu kali ke Activity. */
     sealed interface Aksi {
-        data object KeLogin : Aksi
+        /** Sesinya sudah tidak ada: pengguna keluar, atau akunnya dihapus. */
+        data class KeLogin(val pesan: String? = null) : Aksi
         data class Tersimpan(val pesan: String) : Aksi
     }
 
     data class Profil(
-        val nama: String = "",
-        val email: String = "",
-        val telepon: String = "-",
-        val gender: String = "-",
-        val poin: Int = 0
+        val nama: String,
+        val email: String,
+        val telepon: String?,
+        val gender: String?,
+        val poin: Int
     )
 
     data class FormEdit(
@@ -51,10 +48,24 @@ class AkunViewModel(app: Application) : AndroidViewModel(app) {
         val telepon: String = "",
         val gender: String = "",
         val password: String = "",
+        val sandiSaatIni: String = "",
+        val emailTersimpan: String = "",
         val galatNama: String? = null,
         val galatEmail: String? = null,
         val galatTelepon: String? = null,
-        val galatGender: String? = null
+        val galatPassword: String? = null,
+        val galatSandiSaatIni: String? = null
+    ) {
+        /** Server meminta kata sandi lama sebelum email atau kata sandi diganti. */
+        val perluSandiSaatIni: Boolean
+            get() = password.isNotEmpty() || !email.trim().equals(emailTersimpan, ignoreCase = true)
+    }
+
+    /** Isi dialog hapus akun. */
+    data class FormHapusAkun(
+        val sandi: String = "",
+        val sedangProses: Boolean = false,
+        val galat: String? = null
     )
 
     private val session = SessionManager(app.applicationContext)
@@ -78,6 +89,10 @@ class AkunViewModel(app: Application) : AndroidViewModel(app) {
     private val _dialogKeluar = MutableStateFlow(false)
     val dialogKeluar: StateFlow<Boolean> = _dialogKeluar.asStateFlow()
 
+    /** null = dialognya tidak tampil. */
+    private val _hapusAkun = MutableStateFlow<FormHapusAkun?>(null)
+    val hapusAkun: StateFlow<FormHapusAkun?> = _hapusAkun.asStateFlow()
+
     private val _aksi = MutableStateFlow<Aksi?>(null)
     val aksi: StateFlow<Aksi?> = _aksi.asStateFlow()
 
@@ -94,8 +109,9 @@ class AkunViewModel(app: Application) : AndroidViewModel(app) {
         return FormEdit(
             nama = p.nama,
             email = p.email,
-            telepon = if (p.telepon == "-") "" else p.telepon,
-            gender = if (p.gender == "-") "" else p.gender
+            telepon = p.telepon.orEmpty(),
+            gender = p.gender.orEmpty(),
+            emailTersimpan = p.email
         )
     }
 
@@ -117,28 +133,15 @@ class AkunViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun sinkron() {
         if (_sedangSinkron.value) return
-        val token = session.getToken() ?: return
 
         _sedangSinkron.value = true
         viewModelScope.launch {
-            try {
-                val response = api.getProfile("Bearer $token").awaitResponse()
-                val user = response.body()?.user
-                if (response.isSuccessful && user != null) {
-                    session.saveSession(
-                        token = token,
-                        nama = user.namaLengkap,
-                        email = user.email,
-                        poin = user.poin,
-                        gender = user.jenisKelamin ?: "-",
-                        phone = user.nomorTelepon ?: "-"
-                    )
-                    _profil.value = bacaSession()
-                    _form.value = formDariSession()
-                }
-            } catch (_: Exception) {
-                // Diam saja: data session tetap tampil. Sinkronisasi latar yang
-                // gagal bukan alasan untuk mengagetkan user dengan pesan galat.
+            // Kegagalannya didiamkan: data session tetap tampil. Sinkronisasi latar yang
+            // gagal bukan alasan untuk mengagetkan user dengan pesan galat.
+            val hasil = api.getProfile(session.bearer()).ambil()
+            (hasil as? Resource.Success)?.data?.user?.let {
+                session.perbarui(it)
+                _profil.value = bacaSession()
             }
             _sedangSinkron.value = false
         }
@@ -146,31 +149,24 @@ class AkunViewModel(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------- FORM EDIT
 
-    fun ubahNama(nilai: String) {
-        _form.value = _form.value.copy(nama = nilai, galatNama = null); _galat.value = null
+    private fun ubahForm(ubah: FormEdit.() -> FormEdit) {
+        _form.value = _form.value.ubah()
+        _galat.value = null
     }
 
-    fun ubahEmail(nilai: String) {
-        _form.value = _form.value.copy(email = nilai, galatEmail = null); _galat.value = null
-    }
+    fun ubahNama(nilai: String) = ubahForm { copy(nama = nilai, galatNama = null) }
 
-    fun ubahTelepon(nilai: String) {
-        _form.value = _form.value.copy(telepon = nilai, galatTelepon = null); _galat.value = null
-    }
+    fun ubahEmail(nilai: String) = ubahForm { copy(email = nilai, galatEmail = null) }
 
-    fun ubahGender(nilai: String) {
-        _form.value = _form.value.copy(gender = nilai, galatGender = null); _galat.value = null
-    }
+    fun ubahTelepon(nilai: String) = ubahForm { copy(telepon = nilai, galatTelepon = null) }
 
-    fun ubahPassword(nilai: String) {
-        _form.value = _form.value.copy(password = nilai); _galat.value = null
-    }
+    fun ubahGender(nilai: String) = ubahForm { copy(gender = nilai) }
 
-    /**
-     * Aturan validasi dipertahankan: semua wajib kecuali password.
-     * Bedanya, pesan menempel di kolomnya masing-masing, bukan satu Toast
-     * "Semua field kecuali password wajib diisi" yang tidak menunjuk apa-apa.
-     */
+    fun ubahPassword(nilai: String) = ubahForm { copy(password = nilai, galatPassword = null) }
+
+    fun ubahSandiSaatIni(nilai: String) = ubahForm { copy(sandiSaatIni = nilai, galatSandiSaatIni = null) }
+
+    /** Pesan menempel di kolomnya masing-masing, bukan satu Toast yang tidak menunjuk apa-apa. */
     fun simpan() {
         if (_sedangSimpan.value) return
 
@@ -178,18 +174,24 @@ class AkunViewModel(app: Application) : AndroidViewModel(app) {
         val nama = f.nama.trim()
         val email = f.email.trim()
         val telepon = f.telepon.trim()
-        val gender = f.gender.trim()
-        val password = f.password.trim()
 
         val hasil = f.copy(
             galatNama = if (nama.isEmpty()) "Nama wajib diisi" else null,
             galatEmail = if (email.isEmpty()) "Email wajib diisi" else null,
-            galatTelepon = if (telepon.isEmpty()) "Nomor telepon wajib diisi" else null,
-            galatGender = if (gender.isEmpty()) "Pilih jenis kelamin" else null
+            // Nomor yang sudah tersimpan bisa diganti, tetapi tidak bisa dihapus.
+            galatTelepon = if (telepon.isEmpty() && session.getPhone() != null) {
+                "Nomor telepon wajib diisi"
+            } else null,
+            galatPassword = if (f.password.length in 1 until PANJANG_SANDI) {
+                "Minimal $PANJANG_SANDI karakter"
+            } else null,
+            galatSandiSaatIni = if (f.perluSandiSaatIni && f.sandiSaatIni.isEmpty()) {
+                "Masukkan password Anda saat ini"
+            } else null
         )
 
         val adaGalat = listOfNotNull(
-            hasil.galatNama, hasil.galatEmail, hasil.galatTelepon, hasil.galatGender
+            hasil.galatNama, hasil.galatEmail, hasil.galatTelepon, hasil.galatPassword, hasil.galatSandiSaatIni
         ).isNotEmpty()
 
         if (adaGalat) {
@@ -197,36 +199,31 @@ class AkunViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
 
-        val token = "Bearer ${session.getToken()}"
-        val passValue = password.ifEmpty { null }
+        val sandiBaru = f.password.ifEmpty { null }
 
         _sedangSimpan.value = true
         _galat.value = null
 
         viewModelScope.launch {
-            try {
-                val response = api
-                    .updateProfile(token, nama, gender, email, telepon, passValue, passValue)
-                    .awaitResponse()
+            val permintaan = api.updateProfile(
+                token = session.bearer(),
+                nama = nama,
+                gender = f.gender.ifEmpty { null },
+                email = email,
+                phone = telepon.ifEmpty { null },
+                sandiSaatIni = if (f.perluSandiSaatIni) f.sandiSaatIni else null,
+                password = sandiBaru,
+                confirm = sandiBaru
+            )
 
-                if (response.isSuccessful) {
-                    val user = response.body()?.user
-                    session.saveSession(
-                        token = session.getToken() ?: "",
-                        nama = user?.namaLengkap ?: nama,
-                        email = user?.email ?: email,
-                        poin = session.getPoin(),
-                        gender = user?.jenisKelamin ?: gender,
-                        phone = user?.nomorTelepon ?: telepon
-                    )
+            when (val jawaban = permintaan.ambil("Gagal memperbarui profil")) {
+                is Resource.Success -> {
+                    jawaban.data.user?.let { session.perbarui(it) }
                     _profil.value = bacaSession()
                     _aksi.value = Aksi.Tersimpan("Profil berhasil diperbarui")
-                } else {
-                    _galat.value =
-                        bacaPesanGalat(response.errorBody()?.string(), "Gagal memperbarui profil")
                 }
-            } catch (e: Exception) {
-                _galat.value = "Gagal terhubung ke server"
+
+                is Resource.Error -> _galat.value = jawaban.message
             }
             _sedangSimpan.value = false
         }
@@ -244,31 +241,52 @@ class AkunViewModel(app: Application) : AndroidViewModel(app) {
 
     fun konfirmasiKeluar() {
         _dialogKeluar.value = false
-        session.logout()
-        _aksi.value = Aksi.KeLogin
+        session.keluar()
+        _aksi.value = Aksi.KeLogin()
     }
 
-    // ------------------------------------------------------------------ UTIL
+    // ------------------------------------------------------------ HAPUS AKUN
 
-    private fun bacaPesanGalat(raw: String?, bawaan: String): String {
-        if (raw.isNullOrBlank()) return bawaan
-        return runCatching {
-            val json = JSONObject(raw)
-            val errors = json.optJSONObject("errors")
-            if (errors != null && errors.length() > 0) {
-                val kunci = errors.keys().next()
-                val daftar = errors.optJSONArray(kunci)
-                if (daftar != null && daftar.length() > 0) return@runCatching daftar.getString(0)
+    fun mintaHapusAkun() {
+        _hapusAkun.value = FormHapusAkun()
+    }
+
+    fun batalHapusAkun() {
+        if (_hapusAkun.value?.sedangProses != true) _hapusAkun.value = null
+    }
+
+    fun ubahSandiHapusAkun(nilai: String) {
+        _hapusAkun.value = _hapusAkun.value?.copy(sandi = nilai, galat = null)
+    }
+
+    fun konfirmasiHapusAkun() {
+        val form = _hapusAkun.value ?: return
+        if (form.sedangProses) return
+        if (form.sandi.isEmpty()) {
+            _hapusAkun.value = form.copy(galat = "Password wajib diisi")
+            return
+        }
+
+        _hapusAkun.value = form.copy(sedangProses = true, galat = null)
+        viewModelScope.launch {
+            when (val hasil = api.hapusAkun(session.bearer(), form.sandi).ambil()) {
+                is Resource.Success -> {
+                    _hapusAkun.value = null
+                    session.logout()
+                    _aksi.value = Aksi.KeLogin(hasil.data.message ?: "Akun Anda sudah dihapus.")
+                }
+
+                is Resource.Error ->
+                    _hapusAkun.value = form.copy(sedangProses = false, galat = hasil.message)
             }
-            json.optString("message").ifBlank { bawaan }
-        }.getOrDefault(bawaan)
-    }
-
-    fun galatDitampilkan() {
-        _galat.value = null
+        }
     }
 
     fun aksiSelesai() {
         _aksi.value = null
+    }
+
+    private companion object {
+        const val PANJANG_SANDI = 8
     }
 }

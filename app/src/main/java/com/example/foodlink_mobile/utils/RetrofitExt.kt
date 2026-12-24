@@ -1,5 +1,6 @@
 package com.example.foodlink_mobile.utils
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import retrofit2.Call
 import retrofit2.Callback
@@ -8,22 +9,28 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * Menjembatani Retrofit Call (gaya callback) ke coroutine.
+ * Menjalankan permintaan dan mengembalikan hasilnya. Setiap kegagalan sudah berupa pesan yang
+ * bisa langsung ditampilkan.
  *
- * KENAPA PERLU:
- * ApiService memakai Call<T> dan seluruh project memanggilnya dengan .enqueue().
- * Mengubah semua endpoint jadi `suspend` akan menyentuh ~20 file sekaligus dan
- * berisiko memecahkan alur pembayaran. Ekstensi ini memberi ViewModel Compose
- * akses coroutine TANPA mengubah satu baris pun di ApiService.
+ * Permintaan ikut dibatalkan saat coroutine pemanggilnya selesai, misalnya karena layar ditutup.
  *
- * MANFAAT NYATA UNTUK KEHALUSAN UI:
- * invokeOnCancellation membatalkan request HTTP saat layar ditutup atau tab
- * diganti. Pada kode lama, callback tetap berjalan lalu dijaga dengan `if (!isAdded)
- * return` (HomeFragment.kt:155, :200) — request-nya sendiri tidak pernah dibatalkan,
- * jadi tetap memakan bandwidth dan thread. Saat scroll cepat di list bergambar,
- * request yatim seperti ini merebut koneksi dari item yang sedang terlihat.
+ * @param cadangan pesan bila server menolak tanpa menyebutkan alasannya
  */
-suspend fun <T> Call<T>.awaitResponse(): Response<T> =
+suspend fun <T : Any> Call<T>.ambil(cadangan: String = PesanGalat.UMUM): Resource<T> = try {
+    val response = tunggu()
+    val isi = response.body()
+    if (response.isSuccessful && isi != null) {
+        Resource.Success(isi)
+    } else {
+        Resource.Error(PesanGalat.dari(response) ?: cadangan, response.code())
+    }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    Resource.Error(PesanGalat.dari(e))
+}
+
+private suspend fun <T> Call<T>.tunggu(): Response<T> =
     suspendCancellableCoroutine { cont ->
         cont.invokeOnCancellation { runCatching { cancel() } }
 

@@ -1,0 +1,191 @@
+{
+  "current_page": 1,
+  "data": [
+    {
+      "id": 12,
+      "kode_transaksi": "FL-1798056910-YEMQEK",
+      "total_harga": 22312,
+      "status": "GAGAL",
+      "status_pesanan": "Batal",
+      "created_at": "24 Des 2026, 03:15",
+      "waktu": "2026-12-24 03:15:10",
+      "mitra_nama": "Dapur Contoh",
+      "detail_singkat": "Roti Tawar Gandum (2 item)",
+      "metode_pembayaran": "Midtrans",
+      "bisa_diulas": false
+    },
+    {
+      "id": 11,
+      "kode_transaksi": "TRX-YANGL2",
+      "total_harga": 27640,
+      "status": "SUKSES",
+      "status_pesanan": "Paid",
+      "created_at": "24 Des 2026, 03:15",
+      "waktu": "2026-12-24 03:15:10",
+      "mitra_nama": "Dapur Contoh",
+      "detail_singkat": "Roti Tawar Gandum (2 item)",
+      "metode_pembayaran": "Poin",
+      "bisa_diulas": false
+    },
+    {
+      "id": 10,
+      "kode_transaksi": "FL-1798056910-WSDAUT",
+      "total_harga": 0,
+      "status": "SUKSES",
+      "status_pesanan": "Paid",
+      "created_at": "24 Des 2026, 03:15",
+      "waktu": "2026-12-24 03:15:10",
+      "mitra_nama": "Dapur Contoh",
+      "detail_singkat": "Donat Hari Ini (1 item)",
+      "metode_pembayaran": "Gratis",
+      "bisa_diulas": false
+    },
+    {
+      "id": 9,
+      "kode_transaksi": "TRX-QXVPCA",
+      "total_harga": 27640,
+      "status": "SUKSES",
+      "status_pesanan": "Paid",
+      "created_at": "24 Des 2026, 03:14",
+      "waktu": "2026-12-24 03:14:38",
+      "mitra_nama": "Dapur Contoh",
+      "detail_singkat": "Roti Tawar Gandum (2 item)",
+      "metode_pembayaran": "Poin",
+      "bisa_diulas": false
+    },
+    {
+      "id": 8,
+      "kode_transaksi": "FL-1798056878-EINMIS",
+      "total_harga": 0,
+      "status": "SUKSES",
+      "status_pesanan": "Paid",
+      "created_at": "24 Des 2026, 03:14",
+      "waktu": "2026-12-24 03:14:38",
+      "mitra_nama": "Dapur Contoh",
+      "detail_singkat": "Donat Hari Ini (1 item)",
+      "metode_pembayaran": "Gratis",
+      "bisa_diulas": false
+    },
+    {
+      "id": 7,
+      "kode_transaksi": "FL-1798054060-LLIHLE",
+      "total_harga": 14320,
+      "status": "GAGAL",
+      "status_pesanan": "Batal",
+      "created_at": "24 Des 2026, 02:27",
+      "waktu": "2026-12-24 02:27:40",
+      "mitra_nama": "Dapur Contoh",
+      "detail_singkat": "Roti Tawar Gandum (1 item)",
+      "metode_pembayaran": "Midtrans",
+      "bisa_diulas": false
+    },
+    {
+      "id": 6,
+      "kode_transaksi": "FL-1798054060-PEVIQE",
+      "total_harga": 0,
+      "status": "SUKSES",
+      "status_pesanan": "Paid",
+      "created_at": "24 Des 2026, 02:27",
+      "waktu": "2026-12-24 02:27:40",
+      "mitra_nama": "Dapur Contoh",
+      "detail_singkat": "Donat Hari Ini (1 item)",
+      "metode_pembayaran": "Gratis",
+      "bisa_diulas": false
+    },
+    {
+      "id": 5,
+      "kode_transaksi": "FL-1798054051-3QKORW",
+      "total_harga": 22312,
+      "status": "SUKSES",
+      "status_pesanan": "Paid",
+      "created_at": "24 Des 2026, 02:27",
+      "waktu": "2026-12-24 02:27:31",
+      "mitra_nama": "Dapur Contoh",
+      "detail_singkat": "Roti Tawar Gandum (2 item)",
+      "metode_pembayaran": "Midtrans",
+      "bisa_diulas": false
+    },
+    {
+      "id": 4,
+      "kode_transaksi": "TRX-7AUC5A",
+      "total_harga": 40960,
+      "status": "SUKSES",
+      "status_pesanan": "Paid",
+      "created_at": "24 Des 2026, 02:24",
+      "waktu": "2026-12-24 02:24:31",
+      "mitra_nama": "Dapur Contoh",
+      "detail_singkat": "Roti Tawar Gandum (3 item)",
+      "metode_pembayaran": "Poin",
+      "bisa_diulas": false
+    },
+    {
+      "id": 3,
+      "kode_transaksi": "TRX-RNH9W4",
+      "total_harga": 14320,
+      "status": "GAGAL",
+      "status_pesanan": "Batal",
+      "created_at": "24 Des 2026, 02:24",
+      "waktu": "2026-12-24 02:24:31",
+      "mitra_nama": "Dapur Contoh",
+      "detail_singkat": "Roti Tawar Gandum (1 item)",
+      "metode_pembayaran": "Poin",
+      "bisa_diulas": false
+    },
+    {
+      "id": 2,
+      "kode_transaksi": "TRX-M2RGA4",
+      "total_harga": 17650,
+      "status": "SUKSES",
+      "status_pesanan": "Selesai",
+      "created_at": "24 Des 2026, 02:24",
+      "waktu": "2026-12-24 02:24:31",
+      "mitra_nama": "Dapur Contoh",
+      "detail_singkat": "Salad Buah (1 item)",
+      "metode_pembayaran": "Poin",
+      "bisa_diulas": true
+    },
+    {
+      "id": 1,
+      "kode_transaksi": "TRX-GQP10M",
+      "total_harga": 27640,
+      "status": "SUKSES",
+      "status_pesanan": "Selesai",
+      "created_at": "24 Des 2026, 02:24",
+      "waktu": "2026-12-24 02:24:31",
+      "mitra_nama": "Dapur Contoh",
+      "detail_singkat": "Roti Tawar Gandum (2 item)",
+      "metode_pembayaran": "Poin",
+      "bisa_diulas": false
+    }
+  ],
+  "first_page_url": "http://contoh.test/api/transaksi/history?page=1",
+  "from": 1,
+  "last_page": 1,
+  "last_page_url": "http://contoh.test/api/transaksi/history?page=1",
+  "links": [
+    {
+      "url": null,
+      "label": "&laquo; Sebelumnya",
+      "page": null,
+      "active": false
+    },
+    {
+      "url": "http://contoh.test/api/transaksi/history?page=1",
+      "label": "1",
+      "page": 1,
+      "active": true
+    },
+    {
+      "url": null,
+      "label": "Berikutnya &raquo;",
+      "page": null,
+      "active": false
+    }
+  ],
+  "next_page_url": null,
+  "path": "http://contoh.test/api/transaksi/history",
+  "per_page": 15,
+  "prev_page_url": null,
+  "to": 12,
+  "total": 12
+}

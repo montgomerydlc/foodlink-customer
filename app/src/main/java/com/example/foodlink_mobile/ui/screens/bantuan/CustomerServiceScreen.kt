@@ -74,8 +74,9 @@ private val daftarFaq = listOf(
     Faq(
         "Bagaimana cara membatalkan pesanan?",
         "Pesanan bisa dibatalkan selama statusnya masih Menunggu Pembayaran. " +
-            "Buka Riwayat, pilih pesanannya, lalu tekan Batalkan Pesanan. " +
-            "Setelah mitra mulai menyiapkan makanan, pembatalan tidak lagi tersedia."
+            "Buka Riwayat, pilih pesanannya, lalu tekan Batalkan Transaksi. " +
+            "Pesanan yang sudah dibayar hanya bisa dibatalkan oleh toko, dan dananya " +
+            "dikembalikan sebagai Foodlink Points."
     ),
     Faq(
         "Kenapa pesanan saya terlambat?",
@@ -86,14 +87,16 @@ private val daftarFaq = listOf(
     Faq(
         "Metode pembayaran apa saja yang tersedia?",
         "Tersedia pembayaran lewat Midtrans (kartu, transfer bank, dan e-wallet) " +
-            "serta pembayaran memakai Foodlink Points. Poin bisa dipakai penuh " +
-            "selama saldonya mencukupi total pesanan."
+            "serta pembayaran memakai Foodlink Points. Poin bisa dipakai selama " +
+            "saldonya mencukupi total pesanan, dan bisa ditambah lewat Top Up di Beranda."
     )
 )
 
 @Composable
 fun CustomerServiceScreen(
     actions: BantuanActions,
+    /** Asisten AI hanya untuk pengguna yang sudah masuk. */
+    asistenTersedia: Boolean,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -134,9 +137,10 @@ fun CustomerServiceScreen(
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
-
-            KartuAsisten(onClick = actions.bukaAsisten)
+            if (asistenTersedia) {
+                Spacer(Modifier.height(12.dp))
+                KartuAsisten(onClick = actions.bukaAsisten)
+            }
 
             Spacer(Modifier.height(24.dp))
 

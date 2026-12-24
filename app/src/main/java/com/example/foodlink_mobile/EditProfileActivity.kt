@@ -21,11 +21,9 @@ import com.example.foodlink_mobile.utils.finishSmooth
  *
  * PERILAKU YANG DIPERTAHANKAN:
  * - Form diisi dari session saat dibuka.
- * - Endpoint dan argumen sama: updateProfile(token, nama, gender, email, phone,
- *   password, confirm) dengan password null saat kolomnya kosong.
  * - Setelah sukses: session diperbarui, pesan tampil, layar ditutup.
  */
-class EditProfileActivity : ComponentActivity() {
+class EditProfileActivity : ComponentActivity(), PerluLogin {
 
     private val viewModel: AkunViewModel by viewModels()
 
@@ -62,6 +60,7 @@ class EditProfileActivity : ComponentActivity() {
                     onTeleponBerubah = { viewModel.ubahTelepon(it) },
                     onGenderBerubah = { viewModel.ubahGender(it) },
                     onPasswordBerubah = { viewModel.ubahPassword(it) },
+                    onSandiSaatIniBerubah = { viewModel.ubahSandiSaatIni(it) },
                     onSimpan = { viewModel.simpan() },
                     onKembali = { finishSmooth() }
                 )

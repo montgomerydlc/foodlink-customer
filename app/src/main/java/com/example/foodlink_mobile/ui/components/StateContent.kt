@@ -13,6 +13,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.example.foodlink_mobile.ui.theme.Motion
+import com.example.foodlink_mobile.utils.Resource
 
 /**
  * Status pemuatan data. Menggantikan pola lama:
@@ -25,6 +26,12 @@ sealed interface UiState<out T> {
     data class Success<T>(val data: T) : UiState<T>
     data class Error(val message: String) : UiState<Nothing>
     data object Empty : UiState<Nothing>
+}
+
+/** Jawaban server berupa daftar, sebagai status layar. */
+fun <T> Resource<List<T>>.keUiState(): UiState<List<T>> = when (this) {
+    is Resource.Success -> if (data.isEmpty()) UiState.Empty else UiState.Success(data)
+    is Resource.Error -> UiState.Error(message)
 }
 
 /**

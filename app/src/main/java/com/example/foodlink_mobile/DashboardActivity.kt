@@ -1,5 +1,6 @@
 package com.example.foodlink_mobile
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -41,7 +42,7 @@ import com.example.foodlink_mobile.ui.theme.FoodLinkTheme
  * HomeFragment/HistoryFragment/ProfileFragment beserta layout XML-nya sudah
  * dihapus setelah migrasi selesai — tidak ada lagi rujukan ke sana.
  */
-class DashboardActivity : ComponentActivity() {
+class DashboardActivity : ComponentActivity(), PerluLogin {
 
     // by viewModels(): ViewModel terikat pada Activity, bukan pada layar. Inilah
     // yang membuat data bertahan saat berpindah tab — perbaikan langsung atas
@@ -54,10 +55,10 @@ class DashboardActivity : ComponentActivity() {
 
         setContent {
             FoodLinkTheme {
-                val sesiHabis by viewModel.sesiHabis.collectAsStateWithLifecycle()
+                val sudahKeluar by viewModel.sudahKeluar.collectAsStateWithLifecycle()
 
-                LaunchedEffect(sesiHabis) {
-                    if (sesiHabis) kembaliKeLogin()
+                LaunchedEffect(sudahKeluar) {
+                    if (sudahKeluar) kembaliKeLogin()
                 }
 
                 DashboardScreen(
@@ -69,10 +70,11 @@ class DashboardActivity : ComponentActivity() {
                         bukaVoucher = { buka(VoucherActivity::class.java) },
                         bukaPencarian = { buka(ShopListActivity::class.java) },
                         bukaProfil = { buka(AccountSettingsActivity::class.java) },
-                        tukarPoin = { buka(VoucherActivity::class.java) }
+                        topUp = { buka(TopUpActivity::class.java) }
                     ),
                     profileActions = ProfileActions(
                         bukaPengaturanAkun = { buka(AccountSettingsActivity::class.java) },
+                        bukaPoin = { buka(TopUpActivity::class.java) },
                         bukaRating = { buka(RatingReviewActivity::class.java) },
                         bukaCustomerService = { buka(CustomerServiceActivity::class.java) },
                         bukaPrivacyPolicy = { buka(PrivacyPolicyActivity::class.java) },
@@ -80,12 +82,7 @@ class DashboardActivity : ComponentActivity() {
                         logout = { viewModel.logout() }
                     ),
                     onTransaksiClick = { trx ->
-                        // Kunci extra dipertahankan: DetailTransaksiActivity.kt:100
-                        // membaca "KODE_TRANSAKSI".
-                        startActivity(
-                            Intent(this, DetailTransaksiActivity::class.java)
-                                .putExtra("KODE_TRANSAKSI", trx.kodeTransaksi)
-                        )
+                        startActivity(DetailTransaksiActivity.intent(this, trx.kodeTransaksi))
                     },
                     onAiChatClick = { buka(AiChatActivity::class.java) }
                 )
@@ -95,9 +92,7 @@ class DashboardActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Poin bisa berubah karena transaksi di layar lain. Refresh saat kembali
-        // ke dashboard, bukan hanya saat swipe-refresh seperti sebelumnya.
-        viewModel.refreshProfil()
+        viewModel.saatTampil()
     }
 
     private fun buka(target: Class<*>) {
@@ -113,5 +108,12 @@ class DashboardActivity : ComponentActivity() {
             }
         )
         finish()
+    }
+
+    companion object {
+        /** Riwayat layarnya dikosongkan supaya tombol kembali tidak membuka halaman masuk lagi. */
+        fun intentSetelahMasuk(context: Context): Intent =
+            Intent(context, DashboardActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 }

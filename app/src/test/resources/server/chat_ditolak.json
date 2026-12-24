@@ -1,0 +1,8 @@
+{
+  "message": "Pesan tidak boleh lebih dari 1000 karakter.",
+  "errors": {
+    "message": [
+      "Pesan tidak boleh lebih dari 1000 karakter."
+    ]
+  }
+}

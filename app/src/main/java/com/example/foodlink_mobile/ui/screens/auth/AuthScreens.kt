@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,10 +25,8 @@ import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockReset
+import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,32 +74,21 @@ fun LoginScreen(
     form: AuthViewModel.FormMasuk,
     sedangProses: Boolean,
     galat: String?,
-    pesan: String?,
-    onPesanDitampilkan: () -> Unit,
     onEmailBerubah: (String) -> Unit,
     onPasswordBerubah: (String) -> Unit,
     onMasuk: () -> Unit,
+    onLupaSandi: () -> Unit,
     onKeDaftar: () -> Unit,
+    onBantuan: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val snackbar = remember { SnackbarHostState() }
-
-    LaunchedEffect(pesan) {
-        if (pesan != null) {
-            snackbar.showSnackbar(pesan)
-            onPesanDitampilkan()
-        }
-    }
-
-    Scaffold(
-        modifier = modifier,
-        snackbarHost = { SnackbarHost(snackbar) },
-        containerColor = MaterialTheme.colorScheme.primary
-    ) { padding ->
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.primary
+    ) {
         AuthScaffold(
             judul = "Selamat Datang",
-            subjudul = "Masuk untuk melanjutkan ke FoodLink",
-            modifier = Modifier.padding(padding)
+            subjudul = "Masuk untuk melanjutkan ke FoodLink"
         ) {
             KolomIsian(
                 nilai = form.email,
@@ -125,7 +113,11 @@ fun LoginScreen(
                 galat = form.galatPassword
             )
 
-            Spacer(Modifier.height(16.dp))
+            TextButton(onClick = onLupaSandi, modifier = Modifier.align(Alignment.End)) {
+                Text("Lupa password?")
+            }
+
+            Spacer(Modifier.height(4.dp))
 
             BannerGalat(pesan = galat)
 
@@ -146,15 +138,71 @@ fun LoginScreen(
                 Text("Belum punya akun? Daftar di sini", fontWeight = FontWeight.SemiBold)
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(8.dp))
 
-            Text(
-                text = "Butuh bantuan? Hubungi Call Center",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
+            TextButton(onClick = onBantuan, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Butuh bantuan?",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+/** Meminta tautan untuk mengatur ulang kata sandi. */
+@Composable
+fun LupaSandiScreen(
+    form: AuthViewModel.FormLupaSandi,
+    sedangProses: Boolean,
+    galat: String?,
+    onEmailBerubah: (String) -> Unit,
+    onKirim: () -> Unit,
+    onKembali: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.primary
+    ) {
+        AuthScaffold(
+            judul = "Lupa Password",
+            subjudul = "Kami kirim tautan untuk membuat password baru ke email Anda",
+            tampilkanLogo = false
+        ) {
+            if (form.terkirim == null) {
+                KolomIsian(
+                    nilai = form.email,
+                    onNilaiBerubah = onEmailBerubah,
+                    label = "Email",
+                    ikon = Icons.Rounded.Email,
+                    jenis = KeyboardType.Email,
+                    imeAction = ImeAction.Done,
+                    onSelesai = onKirim,
+                    galat = form.galatEmail
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                BannerGalat(pesan = galat)
+
+                Spacer(Modifier.height(16.dp))
+
+                TombolUtama(teks = "Kirim Tautan", onClick = onKirim, sedangProses = sedangProses)
+            } else {
+                Text(
+                    text = form.terkirim,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            TextButton(onClick = onKembali, modifier = Modifier.fillMaxWidth()) {
+                Text("Kembali ke halaman masuk", fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }
@@ -163,8 +211,7 @@ fun LoginScreen(
  * LAYAR DAFTAR — pengganti activity_register.xml.
  *
  * Selain perbaikan yang sama dengan layar Masuk, di sini pesan galat dari server
- * tidak lagi ditampilkan sebagai JSON mentah (lihat bacaPesanGalat di
- * AuthViewModel). RegisterActivity lama menulis
+ * tidak lagi ditampilkan sebagai JSON mentah. RegisterActivity lama menulis
  * `Toast("Register Gagal: $errorBody")` — user melihat kurung kurawal.
  */
 @Composable
@@ -174,6 +221,8 @@ fun RegisterScreen(
     galat: String?,
     onNamaBerubah: (String) -> Unit,
     onEmailBerubah: (String) -> Unit,
+    onTeleponBerubah: (String) -> Unit,
+    onGenderBerubah: (String) -> Unit,
     onPasswordBerubah: (String) -> Unit,
     onKonfirmasiBerubah: (String) -> Unit,
     onDaftar: () -> Unit,
@@ -209,6 +258,24 @@ fun RegisterScreen(
             )
 
             Spacer(Modifier.height(12.dp))
+
+            KolomIsian(
+                nilai = form.telepon,
+                onNilaiBerubah = onTeleponBerubah,
+                label = "Nomor Telepon (opsional)",
+                ikon = Icons.Rounded.Phone,
+                jenis = KeyboardType.Phone
+            )
+
+            Spacer(Modifier.height(16.dp))
+
+            PilihanGender(
+                label = "Jenis Kelamin (opsional)",
+                terpilih = form.gender,
+                onPilih = onGenderBerubah
+            )
+
+            Spacer(Modifier.height(16.dp))
 
             KolomIsian(
                 nilai = form.password,
@@ -271,7 +338,7 @@ private fun AuthScaffold(
     subjudul: String,
     modifier: Modifier = Modifier,
     tampilkanLogo: Boolean = true,
-    isi: @Composable () -> Unit
+    isi: @Composable ColumnScope.() -> Unit
 ) {
     val skalaLogo = remember { Animatable(0.75f) }
     var tampilKartu by remember { mutableStateOf(false) }

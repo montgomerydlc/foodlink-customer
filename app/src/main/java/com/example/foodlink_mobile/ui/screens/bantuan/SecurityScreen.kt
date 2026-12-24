@@ -1,10 +1,5 @@
 package com.example.foodlink_mobile.ui.screens.bantuan
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,30 +19,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Password
-import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.foodlink_mobile.ui.components.FoodLinkTopBar
 import com.example.foodlink_mobile.ui.components.bouncyClickable
-import com.example.foodlink_mobile.ui.theme.Motion
+import com.example.foodlink_mobile.ui.screens.akun.AkunViewModel
+import com.example.foodlink_mobile.ui.screens.auth.KolomIsian
 
 /**
  * LAYAR KEAMANAN AKUN — pengganti activity_security.xml.
@@ -61,19 +52,19 @@ import com.example.foodlink_mobile.ui.theme.Motion
  *
  * SEKARANG:
  * - "Ubah Kata Sandi" membuka Edit Profil, yang memang punya kolom password.
- * - "Hapus Akun Permanen" membuka dialog konfirmasi lalu mengarahkan ke
- *   Customer Service — belum ada endpoint hapus akun di API, jadi ini jalur
- *   yang benar-benar bisa diselesaikan, bukan janji kosong.
+ * - "Hapus Akun Permanen" meminta password, lalu akunnya langsung dihapus.
  */
 @Composable
 fun SecurityScreen(
     onKembali: () -> Unit,
     onUbahPassword: () -> Unit,
-    onHubungiCs: () -> Unit,
+    hapusAkun: AkunViewModel.FormHapusAkun?,
+    onMintaHapus: () -> Unit,
+    onSandiBerubah: (String) -> Unit,
+    onKonfirmasiHapus: () -> Unit,
+    onBatalHapus: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var dialogHapus by remember { mutableStateOf(false) }
-
     Scaffold(
         modifier = modifier,
         topBar = { FoodLinkTopBar(title = "Keamanan Akun", onBackClick = onKembali) }
@@ -87,9 +78,7 @@ fun SecurityScreen(
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
         ) {
-            PanelTerlindungi()
-
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
 
             Text(
                 text = "Pengaturan Utama",
@@ -119,120 +108,50 @@ fun SecurityScreen(
             KartuAksi(
                 ikon = Icons.Rounded.DeleteForever,
                 judul = "Hapus Akun Permanen",
-                keterangan = "Seluruh riwayat dan poin akan hilang",
+                keterangan = "Poin dan data profil Anda akan hilang",
                 bahaya = true,
-                onClick = { dialogHapus = true }
+                onClick = onMintaHapus
             )
 
             Spacer(Modifier.height(32.dp))
         }
     }
 
-    if (dialogHapus) {
+    if (hapusAkun != null) {
         AlertDialog(
-            onDismissRequest = { dialogHapus = false },
+            onDismissRequest = onBatalHapus,
             title = { Text("Hapus akun permanen?") },
             text = {
-                Text(
-                    "Poin, riwayat pesanan, dan data profil Anda akan hilang dan tidak " +
-                        "bisa dipulihkan. Permintaan penghapusan diproses lewat tim " +
-                        "Customer Service agar bisa diverifikasi lebih dulu."
-                )
+                Column {
+                    Text(
+                        "Poin dan data profil Anda akan hilang dan tidak bisa dipulihkan. " +
+                            "Masukkan password untuk melanjutkan."
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    KolomIsian(
+                        nilai = hapusAkun.sandi,
+                        onNilaiBerubah = onSandiBerubah,
+                        label = "Password",
+                        jenis = KeyboardType.Password,
+                        rahasia = true,
+                        imeAction = ImeAction.Done,
+                        galat = hapusAkun.galat
+                    )
+                }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        dialogHapus = false
-                        onHubungiCs()
-                    }
-                ) {
-                    Text("Hubungi CS", color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = onKonfirmasiHapus, enabled = !hapusAkun.sedangProses) {
+                    Text(
+                        text = if (hapusAkun.sedangProses) "Menghapus..." else "Hapus Akun",
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { dialogHapus = false }) { Text("Batal") }
+                TextButton(onClick = onBatalHapus, enabled = !hapusAkun.sedangProses) { Text("Batal") }
             },
             shape = RoundedCornerShape(20.dp)
         )
-    }
-}
-
-/**
- * Panel status "Akun Anda Terlindungi".
- *
- * Cincin di sekitar ikon berdenyut sangat pelan (2,4 detik satu tarikan napas).
- * Ini satu-satunya gerakan di layar, jadi perhatian jatuh ke pesan yang paling
- * ingin kita sampaikan. Denyutnya hanya mengubah skala dan alpha lewat
- * graphicsLayer — tidak ada relayout, biayanya nol di fase layout.
- */
-@Composable
-private fun PanelTerlindungi() {
-    val nafas = rememberInfiniteTransition(label = "nafasPerisai")
-    val denyut by nafas.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2400, easing = Motion.Standard),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "denyutPerisai"
-    )
-
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .graphicsLayer {
-                            val skala = 1f + denyut * 0.18f
-                            scaleX = skala
-                            scaleY = skala
-                            alpha = 0.35f - denyut * 0.25f
-                        }
-                        .background(MaterialTheme.colorScheme.onPrimary, CircleShape)
-                )
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .background(
-                            MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f),
-                            CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VerifiedUser,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-            }
-
-            Spacer(Modifier.size(16.dp))
-
-            Column {
-                Text(
-                    text = "Akun Anda Terlindungi",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-                Text(
-                    text = "Terakhir diperiksa: Hari ini",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
-                )
-            }
-        }
     }
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -34,7 +35,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.foodlink_mobile.data.Transaksi
 import com.example.foodlink_mobile.ui.components.FoodLinkBottomBar
 import com.example.foodlink_mobile.ui.components.FoodLinkTab
-import com.example.foodlink_mobile.ui.components.scaleOnlyClickable
+import com.example.foodlink_mobile.ui.components.pressScale
+import com.example.foodlink_mobile.ui.screens.detail.DialogKonfirmasi
 import com.example.foodlink_mobile.ui.screens.history.HistoryScreen
 import com.example.foodlink_mobile.ui.screens.home.HomeActions
 import com.example.foodlink_mobile.ui.screens.home.HomeScreen
@@ -73,7 +75,10 @@ fun DashboardScreen(
 
     val profil by viewModel.profil.collectAsStateWithLifecycle()
     val riwayat by viewModel.riwayat.collectAsStateWithLifecycle()
+    val menyegarkanRiwayat by viewModel.sedangMenyegarkanRiwayat.collectAsStateWithLifecycle()
     val pesan by viewModel.pesan.collectAsStateWithLifecycle()
+
+    var tanyaKeluar by rememberSaveable { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -87,9 +92,8 @@ fun DashboardScreen(
         }
     }
 
-    // Riwayat dimuat saat tab-nya pertama kali dibuka, bukan saat dashboard
-    // dibuka. Menunda request yang belum tentu dipakai membuat layar pertama
-    // tampil lebih cepat.
+    // Riwayat dimuat saat tab-nya dibuka, bukan saat dashboard dibuka. Menunda
+    // request yang belum tentu dipakai membuat layar pertama tampil lebih cepat.
     LaunchedEffect(selectedTab) {
         if (selectedTab == FoodLinkTab.History) viewModel.muatRiwayat()
     }
@@ -115,11 +119,13 @@ fun DashboardScreen(
         },
         floatingActionButton = {
             if (selectedTab == FoodLinkTab.Home) {
+                val sentuhan = remember { MutableInteractionSource() }
                 FloatingActionButton(
                     onClick = onAiChatClick,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.scaleOnlyClickable(scaleDown = 0.9f, onClick = onAiChatClick)
+                    interactionSource = sentuhan,
+                    modifier = Modifier.pressScale(sentuhan, scaleDown = 0.9f)
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.Chat, contentDescription = "Tanya AI")
                 }
@@ -153,16 +159,31 @@ fun DashboardScreen(
 
                     FoodLinkTab.History -> HistoryScreen(
                         state = riwayat,
-                        onRetry = { viewModel.muatRiwayat(paksa = true) },
+                        sedangMenyegarkan = menyegarkanRiwayat,
+                        onSegarkan = { viewModel.segarkanRiwayat() },
+                        onMuatLagi = { viewModel.muatRiwayatLagi() },
                         onItemClick = onTransaksiClick
                     )
 
                     FoodLinkTab.Profile -> ProfileScreen(
                         profil = profil,
-                        actions = profileActions
+                        actions = profileActions.copy(logout = { tanyaKeluar = true })
                     )
                 }
             }
         }
+    }
+
+    if (tanyaKeluar) {
+        DialogKonfirmasi(
+            judul = "Keluar dari Akun",
+            isi = "Anda perlu masuk kembali untuk memesan dan melihat riwayat.",
+            labelYa = "Ya, Keluar",
+            onYa = {
+                tanyaKeluar = false
+                profileActions.logout()
+            },
+            onTutup = { tanyaKeluar = false }
+        )
     }
 }

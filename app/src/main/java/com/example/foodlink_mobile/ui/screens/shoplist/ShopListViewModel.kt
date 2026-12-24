@@ -6,8 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.Mitra
 import com.example.foodlink_mobile.ui.components.UiState
+import com.example.foodlink_mobile.utils.Resource
 import com.example.foodlink_mobile.utils.SessionManager
-import com.example.foodlink_mobile.utils.awaitResponse
+import com.example.foodlink_mobile.utils.ambil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +29,7 @@ import kotlinx.coroutines.launch
 class ShopListViewModel(app: Application) : AndroidViewModel(app) {
 
     private val session = SessionManager(app.applicationContext)
+    private val api = ApiClient.instance
 
     private val semuaMitra = MutableStateFlow<List<Mitra>>(emptyList())
 
@@ -42,30 +44,17 @@ class ShopListViewModel(app: Application) : AndroidViewModel(app) {
     fun muat(paksa: Boolean = false) {
         if (sudahDimuat && !paksa) return
 
-        val token = session.getToken()
-        if (token == null) {
-            _state.value = UiState.Error("Silakan login kembali")
-            return
-        }
-
         _state.value = UiState.Loading
 
         viewModelScope.launch {
-            try {
-                val response = ApiClient.instance.getMitra("Bearer $token").awaitResponse()
-
-                if (response.isSuccessful) {
-                    val list = response.body().orEmpty()
-                    semuaMitra.value = list
+            when (val hasil = api.getMitra(session.bearer()).ambil()) {
+                is Resource.Success -> {
+                    semuaMitra.value = hasil.data
                     sudahDimuat = true
                     terapkanFilter()
-                } else {
-                    _state.value = UiState.Error(
-                        "Gagal: ${response.code()} - ${response.message()}"
-                    )
                 }
-            } catch (e: Exception) {
-                _state.value = UiState.Error("Koneksi error: ${e.message ?: "tidak diketahui"}")
+
+                is Resource.Error -> _state.value = UiState.Error(hasil.message)
             }
         }
     }
@@ -82,7 +71,7 @@ class ShopListViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             semuaMitra.value.filter {
                 it.nama.contains(q, ignoreCase = true) ||
-                    it.alamat.contains(q, ignoreCase = true)
+                    it.alamat.orEmpty().contains(q, ignoreCase = true)
             }
         }
 

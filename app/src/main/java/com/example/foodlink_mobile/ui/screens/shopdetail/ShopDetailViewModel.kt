@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.Produk
 import com.example.foodlink_mobile.ui.components.UiState
+import com.example.foodlink_mobile.ui.components.keUiState
+import com.example.foodlink_mobile.utils.Resource
 import com.example.foodlink_mobile.utils.SessionManager
-import com.example.foodlink_mobile.utils.awaitResponse
+import com.example.foodlink_mobile.utils.ambil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +31,7 @@ import kotlinx.coroutines.launch
 class ShopDetailViewModel(app: Application) : AndroidViewModel(app) {
 
     private val session = SessionManager(app.applicationContext)
+    private val api = ApiClient.instance
 
     private val _produk = MutableStateFlow<UiState<List<Produk>>>(UiState.Loading)
     val produk: StateFlow<UiState<List<Produk>>> = _produk.asStateFlow()
@@ -43,9 +46,6 @@ class ShopDetailViewModel(app: Application) : AndroidViewModel(app) {
     private var mitraId: Int = 0
     private var sudahDimuat = false
 
-    /** Dipakai tombol "Coba lagi" untuk memuat ulang tanpa perlu tahu id-nya. */
-    val mitraIdSaatIni: Int get() = mitraId
-
     fun muatUlang() = muat(mitraId, paksa = true)
 
     fun muat(mitraId: Int, paksa: Boolean = false) {
@@ -57,35 +57,40 @@ class ShopDetailViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (sudahDimuat && !paksa) return
 
-        val token = session.getToken()
-        if (token == null) {
-            _produk.value = UiState.Error("Sesi habis, silakan login kembali")
-            return
-        }
-
-        _produk.value = UiState.Loading
+        // Daftar yang sudah tampil dibiarkan sampai yang baru datang.
+        val sudahAda = _produk.value is UiState.Success
+        if (!sudahAda) _produk.value = UiState.Loading
 
         viewModelScope.launch {
-            try {
-                val response = ApiClient.instance
-                    .getProdukByMitra("Bearer $token", mitraId)
-                    .awaitResponse()
-
-                if (response.isSuccessful) {
-                    val list = response.body().orEmpty()
-                    sudahDimuat = true
-                    _produk.value = if (list.isEmpty()) {
-                        UiState.Empty
-                    } else {
-                        UiState.Success(list)
-                    }
-                } else {
-                    _produk.value = UiState.Error("Gagal memuat: ${response.code()}")
-                }
-            } catch (e: Exception) {
-                _produk.value = UiState.Error("Error koneksi: ${e.message ?: "tidak diketahui"}")
+            val hasil = api.getProdukByMitra(session.bearer(), mitraId).ambil()
+            if (hasil is Resource.Error && sudahAda) {
+                _pesan.value = hasil.message
+                return@launch
+            }
+            _produk.value = hasil.keUiState()
+            if (hasil is Resource.Success) {
+                sudahDimuat = true
+                sesuaikanKeranjang(hasil.data)
             }
         }
+    }
+
+    /** Stok bisa berkurang sejak barangnya dimasukkan ke keranjang. */
+    private fun sesuaikanKeranjang(terbaru: List<Produk>) {
+        val stok = terbaru.associate { it.produkId to it.stok }
+        val lama = _qty.value
+        val baru = lama
+            .mapValues { (id, jumlah) -> jumlah.coerceAtMost(stok[id] ?: 0) }
+            .filterValues { it > 0 }
+
+        if (baru != lama) {
+            _qty.value = baru
+            _pesan.value = "Keranjang disesuaikan dengan stok terbaru"
+        }
+    }
+
+    fun kosongkanKeranjang() {
+        _qty.value = emptyMap()
     }
 
     /**
@@ -102,8 +107,6 @@ class ShopDetailViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun qtyDari(produk: Produk): Int = _qty.value[produk.produkId] ?: 0
-
     fun tampilkanPesan(teks: String) { _pesan.value = teks }
 
     fun pesanDitampilkan() { _pesan.value = null }
@@ -118,7 +121,5 @@ class ShopDetailViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun totalItem(): Int = _qty.value.values.sum()
-
-    fun totalHarga(): Int = isiKeranjang().sumOf { (p, j) -> p.hargaDiskon * j }
+    fun totalHarga(): Int = isiKeranjang().sumOf { (p, j) -> p.harga * j }
 }

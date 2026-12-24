@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import com.example.foodlink_mobile.ui.screens.bantuan.BantuanActions
 import com.example.foodlink_mobile.ui.screens.bantuan.CustomerServiceScreen
 import com.example.foodlink_mobile.ui.theme.FoodLinkTheme
+import com.example.foodlink_mobile.utils.SessionManager
 import com.example.foodlink_mobile.utils.finishSmooth
 import com.example.foodlink_mobile.utils.startActivityModal
 
@@ -18,6 +19,8 @@ import com.example.foodlink_mobile.utils.startActivityModal
  * Pusat Bantuan — sekarang Compose.
  *
  * MENGGANTIKAN: activity_customer_service.xml.
+ *
+ * Layar ini juga bisa dibuka sebelum masuk, dari halaman Selamat Datang dan Masuk.
  *
  * PERILAKU YANG DIPERTAHANKAN (nomor, alamat, dan intent sama persis):
  * - WhatsApp ke 6283844092580 dengan teks pembuka yang sama.
@@ -49,7 +52,10 @@ class CustomerServiceActivity : ComponentActivity() {
                         }
                     )
                 }
-                CustomerServiceScreen(actions = actions)
+                CustomerServiceScreen(
+                    actions = actions,
+                    asistenTersedia = remember { SessionManager(this).isLogin() }
+                )
             }
         }
     }
@@ -57,7 +63,7 @@ class CustomerServiceActivity : ComponentActivity() {
     private fun bukaWhatsApp() {
         val nomor = "6283844092580"
         val url = "https://api.whatsapp.com/send?phone=$nomor" +
-            "&text=Halo FoodLink, saya butuh bantuan."
+            "&text=" + Uri.encode("Halo FoodLink, saya butuh bantuan.")
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (e: Exception) {

@@ -4,16 +4,18 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.foodlink_mobile.api.ApiClient
+import com.example.foodlink_mobile.data.ApiResponse
+import com.example.foodlink_mobile.utils.PesanGalat
+import com.example.foodlink_mobile.utils.Resource
 import com.example.foodlink_mobile.utils.SessionManager
-import com.example.foodlink_mobile.utils.awaitResponse
+import com.example.foodlink_mobile.utils.ambil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 
 /**
- * State layar Masuk & Daftar.
+ * State layar Masuk, Daftar, dan Lupa Kata Sandi.
  *
  * KENAPA DI ViewModel:
  * LoginActivity2 lama menyimpan hasil ketikan hanya di dalam TextInputEditText.
@@ -23,19 +25,10 @@ import org.json.JSONObject
  * Di sini isian dan status proses bertahan, dan request ikut dibatalkan lewat
  * viewModelScope ketika layar benar-benar ditutup.
  *
- * PERMUKAAN API TIDAK BERUBAH:
- * ApiClient.instance.login(email, password) dan .register(nama, email, pass,
- * passConfirm) dipanggil dengan argumen yang sama persis. sessionManager
- * .saveSession() juga dipanggil dengan field yang sama — termasuk fallback
- * "Pengguna" dan email yang diketik ketika server mengembalikan null.
+ * Kata sandi dikirim persis seperti yang diketik. Memangkas spasinya membuat kata
+ * sandi yang tersimpan berbeda dari yang diingat penggunanya.
  */
 class AuthViewModel(app: Application) : AndroidViewModel(app) {
-
-    /** Perintah satu kali ke Activity. */
-    sealed interface Aksi {
-        data object KeDashboard : Aksi
-        data class DaftarBerhasil(val pesan: String) : Aksi
-    }
 
     data class FormMasuk(
         val email: String = "",
@@ -47,12 +40,21 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
     data class FormDaftar(
         val nama: String = "",
         val email: String = "",
+        val telepon: String = "",
+        val gender: String = "",
         val password: String = "",
         val konfirmasi: String = "",
         val galatNama: String? = null,
         val galatEmail: String? = null,
         val galatPassword: String? = null,
         val galatKonfirmasi: String? = null
+    )
+
+    data class FormLupaSandi(
+        val email: String = "",
+        val galatEmail: String? = null,
+        /** Jawaban server setelah permintaannya diterima. */
+        val terkirim: String? = null
     )
 
     private val session = SessionManager(app.applicationContext)
@@ -64,17 +66,27 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
     private val _daftar = MutableStateFlow(FormDaftar())
     val daftar: StateFlow<FormDaftar> = _daftar.asStateFlow()
 
+    private val _lupaSandi = MutableStateFlow(FormLupaSandi())
+    val lupaSandi: StateFlow<FormLupaSandi> = _lupaSandi.asStateFlow()
+
     private val _sedangProses = MutableStateFlow(false)
     val sedangProses: StateFlow<Boolean> = _sedangProses.asStateFlow()
 
     private val _galat = MutableStateFlow<String?>(null)
     val galat: StateFlow<String?> = _galat.asStateFlow()
 
-    private val _pesan = MutableStateFlow<String?>(null)
-    val pesan: StateFlow<String?> = _pesan.asStateFlow()
+    /** Sesinya sudah tersimpan, saatnya membuka dashboard. */
+    private val _sudahMasuk = MutableStateFlow(false)
+    val sudahMasuk: StateFlow<Boolean> = _sudahMasuk.asStateFlow()
 
-    private val _aksi = MutableStateFlow<Aksi?>(null)
-    val aksi: StateFlow<Aksi?> = _aksi.asStateFlow()
+    private fun proses(kerja: suspend () -> Unit) {
+        _sedangProses.value = true
+        _galat.value = null
+        viewModelScope.launch {
+            kerja()
+            _sedangProses.value = false
+        }
+    }
 
     // ------------------------------------------------------------------ MASUK
 
@@ -89,51 +101,38 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Validasi sekarang menandai kolom yang bermasalah, bukan satu Toast umum.
-     * Kode lama: `if (email.isEmpty() || password.isEmpty()) Toast(...)` — user
-     * harus menebak sendiri kolom mana yang kurang.
+     * Validasi menandai kolom yang bermasalah, bukan satu Toast umum. Dengan Toast,
+     * pengguna harus menebak sendiri kolom mana yang kurang.
      */
     fun kirimMasuk() {
         if (_sedangProses.value) return
 
         val form = _masuk.value
         val email = form.email.trim()
-        val password = form.password.trim()
 
         val galatEmail = if (email.isEmpty()) "Email wajib diisi" else null
-        val galatPassword = if (password.isEmpty()) "Password wajib diisi" else null
+        val galatPassword = if (form.password.isEmpty()) "Password wajib diisi" else null
         if (galatEmail != null || galatPassword != null) {
             _masuk.value = form.copy(galatEmail = galatEmail, galatPassword = galatPassword)
             return
         }
 
-        _sedangProses.value = true
-        _galat.value = null
-
-        viewModelScope.launch {
-            try {
-                val response = api.login(email, password).awaitResponse()
-                if (response.isSuccessful) {
-                    val body = response.body()
-                    if (body != null) {
-                        session.saveSession(
-                            token = body.token ?: "",
-                            nama = body.user?.namaLengkap ?: "Pengguna",
-                            email = body.user?.email ?: email,
-                            poin = body.user?.poin ?: 0
-                        )
-                        _pesan.value = "Selamat datang, ${body.user?.namaLengkap ?: "Pengguna"}!"
-                        _aksi.value = Aksi.KeDashboard
-                    } else {
-                        _galat.value = "Respons server kosong"
-                    }
-                } else {
-                    _galat.value = bacaPesanGalat(response.errorBody()?.string(), "Login gagal")
-                }
-            } catch (e: Exception) {
-                _galat.value = "Gagal terhubung ke server"
+        proses {
+            when (val hasil = api.login(email, form.password).ambil("Login gagal")) {
+                is Resource.Success -> mulaiSesi(hasil.data)
+                is Resource.Error -> _galat.value = hasil.message
             }
-            _sedangProses.value = false
+        }
+    }
+
+    private fun mulaiSesi(jawaban: ApiResponse) {
+        val token = jawaban.token
+        val user = jawaban.user
+        if (token.isNullOrBlank() || user == null) {
+            _galat.value = PesanGalat.UMUM
+        } else {
+            session.mulai(token, user)
+            _sudahMasuk.value = true
         }
     }
 
@@ -149,6 +148,18 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
         _galat.value = null
     }
 
+    fun ubahTeleponDaftar(nilai: String) {
+        _daftar.value = _daftar.value.copy(telepon = nilai)
+        _galat.value = null
+    }
+
+    /** Isian opsional, jadi mengetuk pilihan yang sama membatalkannya. */
+    fun ubahGenderDaftar(nilai: String) {
+        val lama = _daftar.value
+        _daftar.value = lama.copy(gender = if (lama.gender == nilai) "" else nilai)
+        _galat.value = null
+    }
+
     fun ubahPasswordDaftar(nilai: String) {
         _daftar.value = _daftar.value.copy(password = nilai, galatPassword = null)
         _galat.value = null
@@ -159,27 +170,24 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
         _galat.value = null
     }
 
-    /** Aturan validasi dipertahankan persis: wajib isi, cocok, minimal 8 karakter. */
     fun kirimDaftar() {
         if (_sedangProses.value) return
 
         val form = _daftar.value
         val nama = form.nama.trim()
         val email = form.email.trim()
-        val pass = form.password.trim()
-        val konfirmasi = form.konfirmasi.trim()
 
-        var hasil = form.copy(
+        val hasil = form.copy(
             galatNama = if (nama.isEmpty()) "Nama wajib diisi" else null,
             galatEmail = if (email.isEmpty()) "Email wajib diisi" else null,
             galatPassword = when {
-                pass.isEmpty() -> "Password wajib diisi"
-                pass.length < 8 -> "Minimal 8 karakter"
+                form.password.isEmpty() -> "Password wajib diisi"
+                form.password.length < PANJANG_SANDI -> "Minimal $PANJANG_SANDI karakter"
                 else -> null
             },
             galatKonfirmasi = when {
-                konfirmasi.isEmpty() -> "Konfirmasi wajib diisi"
-                pass.isNotEmpty() && pass != konfirmasi -> "Password tidak cocok"
+                form.konfirmasi.isEmpty() -> "Konfirmasi wajib diisi"
+                form.password.isNotEmpty() && form.password != form.konfirmasi -> "Password tidak cocok"
                 else -> null
             }
         )
@@ -193,52 +201,55 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
 
-        _sedangProses.value = true
-        _galat.value = null
-
-        viewModelScope.launch {
-            try {
-                val response = api.register(nama, email, pass, konfirmasi).awaitResponse()
-                if (response.isSuccessful) {
-                    _aksi.value = Aksi.DaftarBerhasil("Pendaftaran berhasil! Silakan masuk.")
-                } else {
-                    _galat.value =
-                        bacaPesanGalat(response.errorBody()?.string(), "Gagal mendaftar")
-                }
-            } catch (e: Exception) {
-                _galat.value = "Gagal terhubung ke server"
+        proses {
+            val permintaan = api.register(
+                nama = nama,
+                email = email,
+                telepon = form.telepon.trim().ifEmpty { null },
+                jenisKelamin = form.gender.ifEmpty { null },
+                pass = form.password,
+                passConfirm = form.konfirmasi
+            )
+            when (val jawaban = permintaan.ambil("Gagal mendaftar")) {
+                is Resource.Success -> mulaiSesi(jawaban.data)
+                is Resource.Error -> _galat.value = jawaban.message
             }
-            _sedangProses.value = false
         }
     }
 
-    // ------------------------------------------------------------------- UTIL
+    // ------------------------------------------------------------- LUPA SANDI
 
-    /**
-     * Laravel mengembalikan {"message": "...", "errors": {"email": ["..."]}}.
-     * Kode lama di RegisterActivity menampilkan errorBody MENTAH ke Toast —
-     * user melihat JSON. Di sini pesannya diambil, dan kalau ada detail per-field
-     * yang pertama ikut ditampilkan karena itu yang paling berguna.
-     */
-    private fun bacaPesanGalat(raw: String?, bawaan: String): String {
-        if (raw.isNullOrBlank()) return bawaan
-        return runCatching {
-            val json = JSONObject(raw)
-            val errors = json.optJSONObject("errors")
-            if (errors != null && errors.length() > 0) {
-                val kunci = errors.keys().next()
-                val daftar = errors.optJSONArray(kunci)
-                if (daftar != null && daftar.length() > 0) return@runCatching daftar.getString(0)
+    fun ubahEmailLupaSandi(nilai: String) {
+        _lupaSandi.value = FormLupaSandi(email = nilai)
+        _galat.value = null
+    }
+
+    fun kirimLupaSandi() {
+        if (_sedangProses.value) return
+
+        val form = _lupaSandi.value
+        val email = form.email.trim()
+        if (email.isEmpty()) {
+            _lupaSandi.value = form.copy(galatEmail = "Email wajib diisi")
+            return
+        }
+
+        proses {
+            when (val hasil = api.lupaSandi(email).ambil()) {
+                is Resource.Success -> _lupaSandi.value =
+                    form.copy(terkirim = hasil.data.message ?: "Periksa email Anda.")
+
+                is Resource.Error -> _galat.value = hasil.message
             }
-            json.optString("message").ifBlank { bawaan }
-        }.getOrDefault(bawaan)
+        }
     }
 
-    fun pesanDitampilkan() {
-        _pesan.value = null
+    /** Alasan pengguna dikembalikan ke halaman masuk, misalnya sesinya berakhir. */
+    fun tampilkanGalat(pesan: String) {
+        _galat.value = pesan
     }
 
-    fun aksiSelesai() {
-        _aksi.value = null
+    private companion object {
+        const val PANJANG_SANDI = 8
     }
 }

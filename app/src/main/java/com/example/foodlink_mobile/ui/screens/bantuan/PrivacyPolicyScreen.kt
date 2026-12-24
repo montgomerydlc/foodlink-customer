@@ -47,7 +47,7 @@ import com.example.foodlink_mobile.ui.screens.auth.TombolUtama
  * 2. ScrollView meng-inflate SELURUH isi sekaligus, termasuk yang di luar layar.
  *    LazyColumn hanya menyusun yang terlihat.
  * 3. btnBack adalah MaterialCardView tanpa ripple. Sekarang FoodLinkTopBar.
- * 4. Tombol "Selesaikan & Setuju" melayang di dasar ScrollView, jadi di layar
+ * 4. Tombol penutup melayang di dasar ScrollView, jadi di layar
  *    pendek ia ikut tergulir dan bisa terlewat. Sekarang menempel di dasar
  *    layar sebagai bottomBar — selalu terjangkau.
  */
@@ -57,33 +57,42 @@ private val daftarPasal = listOf(
     Pasal(
         "01",
         "Informasi Pribadi",
-        "Kami mengumpulkan data identitas untuk mempersonalisasi pengalaman FoodLink " +
-            "Anda, memastikan setiap hidangan sampai ke tangan yang tepat."
+        "Kami menyimpan nama, email, nomor telepon, dan jenis kelamin yang Anda isi, " +
+            "serta riwayat pesanan dan poin Anda. Data ini dipakai untuk menjalankan akun " +
+            "dan pesanan Anda."
     ),
     Pasal(
         "02",
-        "Keamanan Enkripsi",
-        "Menggunakan protokol SSL tingkat lanjut, transaksi dan riwayat data Anda " +
-            "dienkripsi secara menyeluruh di server kami."
+        "Keamanan",
+        "Data dikirim lewat koneksi terenkripsi (HTTPS). Password disimpan dalam bentuk " +
+            "teracak, sehingga tidak bisa dibaca siapa pun, termasuk tim kami."
     ),
     Pasal(
         "03",
         "Penggunaan Data Pesanan",
-        "Riwayat pesanan dipakai untuk menghitung poin, menampilkan ulang transaksi, " +
-            "dan merekomendasikan mitra terdekat. Data ini tidak dijual ke pihak ketiga."
+        "Riwayat pesanan dipakai untuk menghitung poin dan menampilkan ulang transaksi. " +
+            "Toko tempat Anda memesan melihat nama Anda dan isi pesanannya. Ulasan yang Anda " +
+            "kirim bisa dilihat pengguna lain. Data ini tidak dijual ke pihak ketiga."
     ),
     Pasal(
         "04",
+        "Layanan Pihak Ketiga",
+        "Pembayaran diproses oleh Midtrans. Pesan yang Anda kirim ke FoodLink AI diteruskan " +
+            "ke penyedia layanan AI untuk dijawab, jadi jangan menuliskan password atau data " +
+            "rahasia di sana."
+    ),
+    Pasal(
+        "05",
         "Kendali Anda",
-        "Anda bisa memperbarui atau menghapus data profil kapan saja dari menu " +
-            "Pengaturan Akun. Penghapusan akun dapat diminta lewat Customer Service."
+        "Anda bisa memperbarui profil dari Pengaturan Akun dan menghapus akun dari Keamanan " +
+            "Akun. Setelah dihapus, data pribadi Anda hilang permanen, sedangkan catatan " +
+            "pesanan tetap disimpan tanpa nama untuk pembukuan."
     )
 )
 
 @Composable
 fun PrivacyPolicyScreen(
     onKembali: () -> Unit,
-    onSetuju: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -111,7 +120,7 @@ fun PrivacyPolicyScreen(
                         .navigationBarsPadding()
                         .padding(horizontal = 20.dp, vertical = 12.dp)
                 ) {
-                    TombolUtama(teks = "Selesaikan & Setuju", onClick = onSetuju)
+                    TombolUtama(teks = "Saya Mengerti", onClick = onKembali)
                 }
             }
         }
@@ -164,7 +173,7 @@ private fun KepalaKebijakan() {
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Pembaruan terakhir: 13 Januari 2026",
+                    text = "Pembaruan terakhir: 24 Desember 2026",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

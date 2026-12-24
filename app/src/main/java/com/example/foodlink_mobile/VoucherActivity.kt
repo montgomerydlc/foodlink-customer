@@ -8,43 +8,32 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResult
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.foodlink_mobile.data.VoucherModel
 import com.example.foodlink_mobile.ui.screens.voucher.VoucherListViewModel
 import com.example.foodlink_mobile.ui.screens.voucher.VoucherScreen
 import com.example.foodlink_mobile.ui.theme.FoodLinkTheme
 import com.example.foodlink_mobile.utils.finishSmooth
 
 /**
- * Daftar Voucher — sekarang layar Compose.
- *
- * KONTRAK DENGAN PaymentActivity DIPERTAHANKAN PERSIS:
- * - masuk: extra "MITRA_ID" (Int; -1 berarti tampilkan semua)
- * - keluar: setResult(RESULT_OK, ...) berisi "SELECTED_VOUCHER_CODE"
- * PaymentActivity.voucherLauncher membaca kunci itu (PaymentActivity.kt:50),
- * jadi nama kunci tidak boleh berubah satu huruf pun.
- *
- * PERBAIKAN KECIL TAPI NYATA:
- * Kode lama menulis extra ke intent MASUK lalu mengirim intent yang sama sebagai
- * hasil (VoucherActivity.kt:77-78). Itu kebetulan bekerja, tapi hasilnya ikut
- * membawa seluruh extra masuk. Di sini hasilnya Intent baru berisi tepat satu
- * kunci yang dijanjikan.
- *
- * Toast "Voucher X dipilih" dihapus: layar langsung tertutup setelahnya, jadi
- * Toast itu muncul melayang di atas layar pembayaran — terbaca seperti bug.
- * Konfirmasi yang sesungguhnya sudah diberikan PaymentActivity lewat
- * "Voucher berhasil dipasang!".
+ * Daftar voucher, dengan dua kegunaan:
+ * - dari layar pembayaran ([intentPilih]): kodenya dikembalikan lewat [kodeTerpilih];
+ * - dari beranda: toko pemilik voucher dibuka, dan kodenya dibawa sampai pembayaran.
  */
-class VoucherActivity : ComponentActivity() {
+class VoucherActivity : ComponentActivity(), PerluLogin {
 
     private val viewModel: VoucherListViewModel by viewModels()
+
+    private val mitraId: Int?
+        get() = intent.getIntExtra(EXTRA_MITRA, -1).takeIf { it != -1 }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val mitraId = intent.getIntExtra("MITRA_ID", -1).takeIf { it != -1 }
         viewModel.muat(mitraId)
 
         setContent {
@@ -66,15 +55,33 @@ class VoucherActivity : ComponentActivity() {
                         )
                         viewModel.tampilkanPesan("Kode ${voucher.kodeVoucher} disalin")
                     },
-                    onUse = { voucher ->
-                        setResult(
-                            RESULT_OK,
-                            Intent().putExtra("SELECTED_VOUCHER_CODE", voucher.kodeVoucher)
-                        )
-                        finishSmooth()
-                    }
+                    onUse = { gunakan(it) }
                 )
             }
         }
+    }
+
+    private fun gunakan(voucher: VoucherModel) {
+        if (mitraId == null) {
+            startActivity(
+                ShopDetailActivity.intent(this, voucher.mitraId, voucher.mitra?.nama, voucher.kodeVoucher)
+            )
+        } else {
+            setResult(RESULT_OK, Intent().putExtra(HASIL_KODE, voucher.kodeVoucher))
+            finishSmooth()
+        }
+    }
+
+    companion object {
+        private const val EXTRA_MITRA = "MITRA_ID"
+        private const val HASIL_KODE = "SELECTED_VOUCHER_CODE"
+
+        /** Untuk memilih voucher milik satu toko. */
+        fun intentPilih(context: Context, mitraId: Int): Intent =
+            Intent(context, VoucherActivity::class.java).putExtra(EXTRA_MITRA, mitraId)
+
+        /** @return null bila pengguna kembali tanpa memilih */
+        fun kodeTerpilih(hasil: ActivityResult): String? =
+            if (hasil.resultCode == RESULT_OK) hasil.data?.getStringExtra(HASIL_KODE) else null
     }
 }

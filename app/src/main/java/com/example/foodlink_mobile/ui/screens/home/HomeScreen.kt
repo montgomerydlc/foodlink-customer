@@ -26,6 +26,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -54,6 +56,7 @@ import com.example.foodlink_mobile.ui.components.pressScale
 import com.example.foodlink_mobile.ui.components.scaleOnlyClickable
 import com.example.foodlink_mobile.ui.dashboard.ProfilData
 import com.example.foodlink_mobile.ui.theme.Motion
+import com.example.foodlink_mobile.ui.theme.TextSecondary
 import com.example.foodlink_mobile.utils.Formatters
 import kotlin.math.absoluteValue
 
@@ -77,7 +80,7 @@ data class HomeActions(
     val bukaVoucher: () -> Unit,
     val bukaPencarian: () -> Unit,
     val bukaProfil: () -> Unit,
-    val tukarPoin: () -> Unit
+    val topUp: () -> Unit
 )
 
 private val menuItems = listOf(
@@ -173,12 +176,12 @@ private fun HeaderSection(profil: ProfilData, actions: HomeActions) {
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(12.dp))
-                AvatarButton(onClick = actions.bukaProfil)
+                AvatarButton(foto = profil.foto, onClick = actions.bukaProfil)
             }
 
             Spacer(Modifier.height(56.dp))
 
-            PoinCard(poin = profil.poin, onTukar = actions.tukarPoin)
+            PoinCard(poin = profil.poin, onTopUp = actions.topUp)
         }
     }
 }
@@ -219,7 +222,7 @@ private fun SearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
             Text(
                 text = "Cari makanan favoritmu...",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = TextSecondary, // latarnya selalu terang, juga di mode gelap
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -228,7 +231,7 @@ private fun SearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun AvatarButton(onClick: () -> Unit) {
+private fun AvatarButton(foto: String?, onClick: () -> Unit) {
     Surface(
         modifier = Modifier
             .size(45.dp)
@@ -238,16 +241,17 @@ private fun AvatarButton(onClick: () -> Unit) {
         shadowElevation = 3.dp
     ) {
         SmoothAsyncImage(
-            imageSource = null, // foto profil belum ada di API; fallback ikon
+            imageSource = foto,
             contentDescription = "Profil",
             modifier = Modifier.fillMaxSize(),
-            shape = CircleShape
+            shape = CircleShape,
+            ikonKosong = Icons.Rounded.Person
         )
     }
 }
 
 @Composable
-private fun PoinCard(poin: Int, onTukar: () -> Unit) {
+private fun PoinCard(poin: Int, onTopUp: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -283,7 +287,7 @@ private fun PoinCard(poin: Int, onTukar: () -> Unit) {
                 )
             }
             Button(
-                onClick = onTukar,
+                onClick = onTopUp,
                 shape = RoundedCornerShape(20.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary
@@ -293,7 +297,7 @@ private fun PoinCard(poin: Int, onTukar: () -> Unit) {
                     vertical = 6.dp
                 )
             ) {
-                Text("Tukar", style = MaterialTheme.typography.labelLarge)
+                Text("Top Up", style = MaterialTheme.typography.labelLarge)
             }
         }
     }

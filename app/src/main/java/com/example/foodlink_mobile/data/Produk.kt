@@ -8,13 +8,13 @@ import kotlinx.parcelize.Parcelize
 data class Produk(
     @SerializedName("produk_id") val produkId: Int,
     @SerializedName("nama_produk") val namaProduk: String,
-    @SerializedName("deskripsi") val deskripsi: String,
+    @SerializedName("deskripsi") val deskripsi: String?,
     @SerializedName("harga_diskon") val hargaDiskon: Int,
     @SerializedName("harga_normal") val hargaNormal: Int,
+    @SerializedName("harga_jual") private val hargaJual: Int?,
     @SerializedName("stok_tersisa") val stok: Int,
     @SerializedName("foto_produk") val fotoUrl: String?,
 
-    // Field Waktu & Penawaran (Tambahkan ini)
     @SerializedName("waktu_kadaluarsa") val waktuKadaluarsa: String?,
     @SerializedName("waktu_ambil_mulai") val waktuAmbilMulai: String?,
     @SerializedName("waktu_ambil_selesai") val waktuAmbilSelesai: String?,
@@ -22,4 +22,9 @@ data class Produk(
 
     @SerializedName("nama_toko") val namaToko: String?,
     @SerializedName("mitra_id") val mitraId: Int
-) : Parcelable
+) : Parcelable {
+
+    /** Harga yang ditagih server: harga diskon bila ada, kalau tidak harga normal. */
+    val harga: Int
+        get() = hargaJual ?: if (hargaDiskon > 0) hargaDiskon else hargaNormal
+}

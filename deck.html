@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>FoodLink — Pitch Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g900:#0E3D18; --g800:#14532B; --g700:#1B5E20; --g600:#2E7D32; --g500:#43A047;
+  --g300:#A5D6A7; --g100:#E8F5E9; --mint:#C8E6C9;
+  --amber:#F59E0B; --amber-soft:#FCE9C6; --brick:#C0562E;
+  --bg:#F5F9F5; --panel:#FFFFFF; --ink:#15251A; --muted:#5E6F63; --line:#DCE8DD;
+}
+*{box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+html,body{margin:0;padding:0;background:#333;font-family:'Inter','Segoe UI',system-ui,sans-serif;color:var(--ink);}
+@page{ size:13.333in 7.5in; margin:0; }
+.slide{
+  position:relative; width:1280px; height:720px; overflow:hidden;
+  background:var(--bg); page-break-after:always;
+}
+.slide:last-child{page-break-after:auto;}
+h1,h2,h3,.head{font-family:'Poppins','Segoe UI',sans-serif; margin:0; letter-spacing:-.01em;}
+
+/* ---------- shared chrome ---------- */
+.pad{position:absolute; inset:0; padding:52px 64px 58px;}
+.kicker{display:inline-flex; align-items:center; gap:8px; font-family:'Poppins'; font-weight:700;
+  font-size:13px; letter-spacing:.13em; text-transform:uppercase; color:var(--g600);}
+.kicker .num{background:var(--g700); color:#fff; border-radius:6px; padding:2px 8px; font-size:12px;}
+.crit{margin-left:auto; font-size:11px; font-weight:600; letter-spacing:.04em; color:var(--muted);
+  background:#fff; border:1px solid var(--line); border-radius:999px; padding:4px 12px;}
+.toprow{display:flex; align-items:center; gap:12px;}
+.headline{font-size:30px; font-weight:700; line-height:1.14; color:var(--g800); margin-top:12px; max-width:1120px;}
+.headline .hl{color:var(--g600);}
+.sub{font-size:15px; color:var(--muted); margin-top:6px;}
+
+/* footer */
+.foot{position:absolute; left:64px; right:64px; bottom:20px; display:flex; align-items:flex-end; justify-content:space-between; gap:16px;}
+.fn{font-size:10.5px; line-height:1.35; color:var(--muted); max-width:820px;}
+.fn b{color:var(--g600); font-weight:600;}
+.foot-r{font-size:10.5px; color:var(--muted); text-align:right; white-space:nowrap; font-weight:500;}
+.foot-r .mk{font-family:'Poppins'; font-weight:700; color:var(--g700);}
+
+/* logo mark */
+.logo{display:inline-flex; align-items:center; gap:10px; font-family:'Poppins'; font-weight:700;}
+.logo .word{font-size:22px; color:#fff;} .logo .word b{color:var(--g300);}
+.mark{width:34px;height:34px;flex:0 0 auto;}
+
+/* cards & bits */
+.card{background:var(--panel); border:1px solid var(--line); border-radius:16px; box-shadow:0 6px 20px rgba(20,60,30,.05);}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--g700);
+  background:var(--g100);border-radius:999px;padding:5px 11px;}
+.chip.amber{color:#8a5a00;background:var(--amber-soft);}
+.tagn{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--amber);}
+.big{font-family:'Poppins';font-weight:800;color:var(--g700);line-height:.95;}
+.mono{font-family:'JetBrains Mono',monospace;}
+
+/* generic grid helpers */
+.row{display:flex;gap:18px;} .col{display:flex;flex-direction:column;gap:14px;}
+.grow{flex:1;}
+
+/* editable token for real primary data user must fill */
+.fill{color:#8a5a00;background:var(--amber-soft);border:1px dashed #E0B15E;border-radius:5px;padding:0 6px;font-weight:600;font-size:.93em;white-space:nowrap;}
+/* tables */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px;}
+.tbl th{background:var(--g700);color:#fff;font-family:'Poppins';font-weight:600;text-align:left;padding:8px 11px;font-size:12px;}
+.tbl td{padding:8px 11px;border-bottom:1px solid var(--line);}
+.tbl tr:nth-child(even) td{background:#F3F8F3;}
+.tbl .c{text-align:center;} .tbl .g{color:var(--g600);font-weight:700;}
+/* kpi tiles */
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;flex:1;box-shadow:0 6px 18px rgba(20,60,30,.05);}
+.kpi .n{font-family:'Poppins';font-weight:800;color:var(--g700);font-size:30px;line-height:1;}
+.kpi .l{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.3;}
+/* pill legend */
+.leg{font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+/* cover specific */
+.cover{background:
+   radial-gradient(1200px 700px at 88% -10%, rgba(67,160,71,.55), transparent 60%),
+   radial-gradient(900px 700px at -5% 115%, rgba(14,61,24,.9), transparent 55%),
+   linear-gradient(135deg,#0E3D18 0%,#1B5E20 55%,#256B2A 100%);}
+</style>
+</head>
+<body>
+
+<!-- ============================ SLIDE 1 — COVER ============================ -->
+<section class="slide cover" id="s1">
+  <!-- faint circular motif -->
+  <svg width="560" height="560" style="position:absolute;right:-120px;top:70px;opacity:.10" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="1.4">
+    <circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="66"/><circle cx="100" cy="100" r="40"/>
+    <path d="M100 8 A92 92 0 0 1 192 100" stroke-width="4"/><path d="M100 192 A92 92 0 0 1 8 100" stroke-width="4"/>
+  </svg>
+
+  <div class="pad" style="padding:56px 64px;">
+    <div class="logo">
+      <svg class="mark" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="22" stroke="#A5D6A7" stroke-width="3"/>
+        <path d="M15 20a10 10 0 0 1 17-2" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M33 28a10 10 0 0 1-17 2" stroke="#A5D6A7" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M31 15l2 4-4 1" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M17 33l-2-4 4-1" stroke="#A5D6A7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="word">Food<b>Link</b></span>
+    </div>
+
+    <div style="position:absolute;left:64px;top:210px;max-width:640px;">
+      <div style="font-family:'Poppins';font-weight:600;font-size:13px;letter-spacing:.16em;color:#A5D6A7;text-transform:uppercase;">Kategori · Bisnis TIK</div>
+      <h1 style="font-size:52px;line-height:1.05;color:#fff;margin-top:16px;font-weight:800;">Mengubah Surplus Pangan<br>Menjadi <span style="color:#A5D6A7;">Nilai Ekonomi</span></h1>
+      <p style="color:#DFF0E1;font-size:17px;line-height:1.5;margin-top:18px;max-width:560px;">
+        FoodLink: Implementasi Ekonomi Sirkular dalam Pengurangan <i>Food Waste</i> Melalui Platform Digital</p>
+      <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap;">
+        <span style="font-size:13px;font-weight:600;color:#0E3D18;background:#A5D6A7;border-radius:999px;padding:7px 15px;">Digitalizing Circular Economy</span>
+        <span style="font-size:13px;font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:7px 15px;">Ending Food Waste</span>
+      </div>
+    </div>
+
+    <!-- team panel -->
+    <div style="position:absolute;right:56px;top:150px;width:430px;background:#fff;border-radius:20px;padding:28px 30px;box-shadow:0 18px 50px rgba(0,0,0,.28);">
+      <div style="font-family:'Poppins';font-weight:700;font-size:12px;letter-spacing:.12em;color:var(--g600);text-transform:uppercase;">Tim</div>
+      <div style="font-family:'Poppins';font-weight:800;font-size:30px;color:var(--g800);line-height:1;margin-top:4px;">FoodLink</div>
+      <div style="height:1px;background:var(--line);margin:16px 0;"></div>
+      <div style="font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.04em;margin-bottom:8px;">ANGGOTA TIM</div>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        <div style="display:flex;align-items:center;gap:10px;"><span style="width:8px;height:8px;border-radius:50%;background:var(--g500);"></span><b style="font-size:15px;">Ridho Karunia Setiawan</b><span style="font-size:11px;color:#fff;background:var(--g600);border-radius:6px;padding:2px 7px;">Ketua</span></div>
+        <div style="display:flex;align-items:center;gap:10px;"><span style="width:8px;height:8px;border-radius:50%;background:var(--g300);"></span><span style="font-size:15px;">Annisa Rahmawati</span></div>
+        <div style="display:flex;align-items:center;gap:10px;"><span style="width:8px;height:8px;border-radius:50%;background:var(--g300);"></span><span style="font-size:15px;">Yohanes Indra Valdano</span></div>
+      </div>
+      <div style="height:1px;background:var(--line);margin:16px 0;"></div>
+      <div style="font-size:13.5px;line-height:1.6;color:var(--ink);">
+        <div><b style="color:var(--g700);">Universitas Amikom Yogyakarta</b></div>
+        <div style="color:var(--muted);">✉ awansetiawann999@students.amikom.ac.id</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot" style="left:64px;right:56px;">
+    <div class="fn" style="color:#CFE6D2;">Karya orisinal Tim FoodLink · Belum pernah dipublikasikan sebelumnya.</div>
+    <div class="foot-r" style="color:#CFE6D2;"><span class="mk" style="color:#fff;">FoodLink</span> · Pitch Deck 2026 · 01/15</div>
+  </div>
+</section>
+
+<!-- ============================ SLIDE 2 — BUSINESS SUMMARY ============================ -->
+<section class="slide" id="s2">
+  <div class="pad">
+    <div class="toprow"><span class="kicker"><span class="num">02</span> Business Summary</span><span class="crit">Ringkasan Bisnis</span></div>
+    <h2 class="headline">Satu platform, dua kanal: surplus pangan yang dulu jadi <span class="hl">biaya</span> kini berputar sebagai <span class="hl">kredit</span> dan <span class="hl">pangan terjangkau</span>.</h2>
+
+    <div class="row" style="margin-top:22px;">
+      <!-- left: definition + channels -->
+      <div class="col grow" style="flex:1.35;">
+        <div class="card" style="padding:20px 22px;">
+          <div class="chip">Definisi</div>
+          <p style="font-size:16.5px;line-height:1.5;margin:10px 0 0;">FoodLink adalah <b>platform digital pengelola surplus pangan</b> yang menghubungkan pelaku usaha dengan masyarakat melalui <b>ekonomi sirkular berbasis kredit internal non-tunai</b>.</p>
+        </div>
+        <div class="row">
+          <div class="card grow" style="padding:18px 20px;border-top:4px solid var(--g600);">
+            <div style="font-family:'Poppins';font-weight:700;color:var(--g700);font-size:15px;">B2B — Barter Kredit</div>
+            <p style="font-size:13.5px;color:var(--muted);line-height:1.45;margin:8px 0 0;">Surplus disetor → dikonversi jadi <b>FoodLink Credit</b> → ditukar kebutuhan stok mitra lain. Tanpa transaksi tunai.</p>
+          </div>
+          <div class="card grow" style="padding:18px 20px;border-top:4px solid var(--g500);">
+            <div style="font-family:'Poppins';font-weight:700;color:var(--g700);font-size:15px;">B2C — Penyaluran Surplus</div>
+            <p style="font-size:13.5px;color:var(--muted);line-height:1.45;margin:8px 0 0;">Surplus layak konsumsi dijual harga terjangkau, tetap menampilkan <b>branding toko asal</b>.</p>
+          </div>
+        </div>
+        <!-- flow -->
+        <div class="card" style="padding:16px 20px;">
+          <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;margin-bottom:12px;">CARA KERJA</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <div class="flowstep"><div class="fnum">1</div>Mitra input surplus<br><span>&lt; 30 detik</span></div>
+            <div class="farrow">→</div>
+            <div class="flowstep"><div class="fnum">2</div>Platform verifikasi<br><span>label &amp; harga</span></div>
+            <div class="farrow">→</div>
+            <div class="flowstep"><div class="fnum">3</div>Barter B2B / jual B2C<br><span>radius terdekat</span></div>
+            <div class="farrow">→</div>
+            <div class="flowstep"><div class="fnum">4</div>Dashboard dampak<br><span>kg &amp; rupiah</span></div>
+          </div>
+        </div>
+      </div>
+      <!-- right: stats + IT edge -->
+      <div class="col" style="flex:.85;">
+        <div class="card" style="padding:18px 20px;background:linear-gradient(135deg,var(--g800),var(--g600));border:none;color:#fff;">
+          <div style="font-size:12px;letter-spacing:.06em;opacity:.85;">POTENSI NILAI YANG DISASAR</div>
+          <div class="big" style="font-size:44px;color:#fff;margin-top:6px;">± Rp 85–220 T</div>
+          <div style="font-size:12.5px;opacity:.9;margin-top:4px;">kerugian food loss &amp; waste per tahun di level pelaku usaha (food service + ritel).</div>
+        </div>
+        <div class="card" style="padding:16px 20px;">
+          <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;">KEUNGGULAN TIK</div>
+          <ul style="margin:10px 0 0;padding-left:18px;font-size:13.5px;line-height:1.55;">
+            <li><b>Credit Ledger Engine</b> — saldo &amp; barter tercatat otomatis, anti-manipulasi.</li>
+            <li>Input surplus <b>&lt; 30 detik</b>, dirancang untuk pemilik warung.</li>
+            <li>Data granular per-SKU → fondasi <b>prediksi surplus</b> &amp; pelaporan ESG.</li>
+          </ul>
+        </div>
+        <div class="card" style="padding:14px 18px;display:flex;align-items:center;gap:12px;">
+          <div class="big" style="font-size:26px;">★</div>
+          <div><div style="font-size:12px;color:var(--muted);">North Star Metric</div><div style="font-weight:700;font-size:15px;color:var(--g700);">Kg surplus terserap / minggu</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="fn">Definisi &amp; kerangka ekonomi sirkular pangan berbasis platform digital: <b>Padthar dkk. (2024)</b>, <i>Resources</i> 13(6):79 (MDPI).</div>
+    <div class="foot-r"><span class="mk">FoodLink</span> · Tim FoodLink · Universitas Amikom Yogyakarta · 02/15</div>
+  </div>
+  <style>
+    .flowstep{flex:1;text-align:center;font-size:12.5px;font-weight:600;line-height:1.25;color:var(--ink);}
+    .flowstep span{font-weight:500;color:var(--muted);font-size:11px;}
+    .flowstep .fnum{width:26px;height:26px;border-radius:50%;background:var(--g100);color:var(--g700);
+      font-family:'Poppins';font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 7px;font-size:13px;}
+    .farrow{color:var(--g300);font-size:20px;font-weight:700;}
+  </style>
+</section>
+
+<!-- ============================ SLIDE 3 — MASALAH INDUSTRI & WHY NOW ============================ -->
+<section class="slide" id="s3">
+  <div class="pad">
+    <div class="toprow"><span class="kicker"><span class="num">03</span> Business Problem</span><span class="crit">Masalah Industri &amp; Why Now</span></div>
+    <h2 class="headline">Indonesia membuang pangan senilai <span class="hl">ratusan triliun rupiah</span> setiap tahun — di negara yang jutaan warganya sulit memenuhi kebutuhan pangan.</h2>
+
+    <div class="row" style="margin-top:20px;">
+      <div class="kpi"><div class="n">Rp 213–551 T</div><div class="l">nilai <i>food loss &amp; waste</i> nasional / tahun ≈ <b>4–5% PDB</b></div></div>
+      <div class="kpi" style="border-top:4px solid var(--amber);"><div class="n" style="color:#B4740A;">± Rp 85–220 T</div><div class="l">terjadi di <b>level pelaku usaha</b> (food service + ritel) — pasar FoodLink</div></div>
+      <div class="kpi"><div class="n">23,85 jt</div><div class="l">penduduk di bawah garis kemiskinan (<b>8,47%</b>) — akses pangan bergizi tertekan</div></div>
+    </div>
+
+    <div class="row" style="margin-top:16px;">
+      <!-- waterfall breakdown -->
+      <div class="card" style="flex:1.25;padding:16px 20px;">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;">DI MANA FLW TERJADI — DAN MENGAPA B2B</div>
+        <div style="display:flex;height:46px;border-radius:8px;overflow:hidden;margin-top:14px;font-size:12px;font-weight:700;color:#fff;">
+          <div style="width:60%;background:#B9CBBB;color:#3a4a3e;display:flex;align-items:center;justify-content:center;">Rumah Tangga 60%</div>
+          <div style="width:28%;background:var(--g600);display:flex;align-items:center;justify-content:center;">Food&nbsp;Service 28%</div>
+          <div style="width:12%;background:var(--g800);display:flex;align-items:center;justify-content:center;">Ritel 12%</div>
+        </div>
+        <div style="display:flex;margin-top:6px;">
+          <div style="width:60%;"></div>
+          <div style="width:40%;border-top:2px solid var(--amber);text-align:center;padding-top:5px;">
+            <span class="chip amber" style="margin-top:0;">40% = level usaha → target FoodLink</span>
+          </div>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);line-height:1.45;margin:14px 0 0;">Angka rumah tangga besar, tetapi <b>kerugian di dalam pintu usaha</b>-lah yang dapat dipulihkan menjadi nilai ekonomi — inilah celah yang FoodLink tutup.</p>
+      </div>
+      <!-- why now -->
+      <div class="card" style="flex:1;padding:16px 20px;">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;margin-bottom:10px;">WHY NOW — 3 PEMICU</div>
+        <div class="col" style="gap:11px;">
+          <div style="display:flex;gap:11px;"><div class="wn">1</div><div><b style="font-size:13.5px;">Regulasi &amp; ESG</b><div style="font-size:12px;color:var(--muted);line-height:1.4;">Korporasi pangan/ritel/hotel dituntut pelaporan keberlanjutan yang terukur.</div></div></div>
+          <div style="display:flex;gap:11px;"><div class="wn">2</div><div><b style="font-size:13.5px;">Tekanan margin UMKM</b><div style="font-size:12px;color:var(--muted);line-height:1.4;">Inflasi bahan baku → setiap porsi terbuang langsung memakan arus kas.</div></div></div>
+          <div style="display:flex;gap:11px;"><div class="wn">3</div><div><b style="font-size:13.5px;">Infrastruktur digital siap</b><div style="font-size:12px;color:var(--muted);line-height:1.4;">Penetrasi QRIS &amp; merchant digital membuat <i>onboarding</i> UMKM murah.</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="fn">Sumber: <b>Bappenas–WRI Indonesia</b>, Kajian <i>Food Loss &amp; Waste</i> (2021); <b>UNEP</b> Food Waste Index Report (2024); <b>BPS</b>, Kemiskinan Maret 2025; SIPSN KLHK. Indonesia penghasil FLW tertinggi ASEAN ±64 jt ton/th — <b>Padthar dkk. (2024)</b>; <b>Chrismanta dkk. (2026)</b>, <i>Presidensial</i> 3(2).</div><div class="foot-r"><span class="mk">FoodLink</span> · Tim FoodLink · 03/15</div></div>
+  <style>.wn{width:24px;height:24px;flex:0 0 auto;border-radius:7px;background:var(--g100);color:var(--g700);font-family:'Poppins';font-weight:700;display:flex;align-items:center;justify-content:center;font-size:12px;}</style>
+</section>
+
+<!-- ============================ SLIDE 4 — VALIDASI & KURASI MASALAH ============================ -->
+<section class="slide" id="s4">
+  <div class="pad">
+    <div class="toprow"><span class="kicker"><span class="num">04</span> Problem Validation</span><span class="crit">Validasi &amp; Kurasi Masalah</span></div>
+    <h2 class="headline">Kami tidak berhenti di data makro — kami mewawancarai pelaku usaha dan <span class="hl">mengunci satu masalah</span> paling mahal dan belum terpecahkan.</h2>
+
+    <div class="row" style="margin-top:18px;">
+      <div class="col" style="flex:1.05;">
+        <div class="card" style="padding:14px 18px;">
+          <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;">METODE DISCOVERY</div>
+          <p style="font-size:13px;line-height:1.5;margin:8px 0 0;">Wawancara mendalam <span class="fill">n = 15</span> pemilik usaha kuliner &amp; ritel pangan di Yogyakarta; survei <span class="fill">n = 100</span> konsumen berpenghasilan rendah. Periode <span class="fill">2026</span>.</p>
+        </div>
+        <!-- funnel 6 -> 3 -> 1 -->
+        <div class="card" style="padding:14px 18px;">
+          <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;margin-bottom:10px;">PENYARINGAN MASALAH</div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="fstep" style="background:#EAF3EA;">6 pain point<br><span>keluhan lapangan</span></div>
+            <div class="farr">▸</div>
+            <div class="fstep" style="background:var(--g100);">3 berdampak tinggi<br><span>frekuensi × kerugian</span></div>
+            <div class="farr">▸</div>
+            <div class="fstep" style="background:var(--g600);color:#fff;">1 problem<br><span style="color:#DFF0E1;">yang dikunci</span></div>
+          </div>
+        </div>
+        <div class="card" style="padding:14px 18px;background:var(--g100);border:1px solid var(--g300);">
+          <div style="font-size:11.5px;font-weight:700;color:var(--g700);letter-spacing:.04em;">PROBLEM STATEMENT</div>
+          <p style="font-size:13.5px;line-height:1.5;margin:6px 0 0;color:var(--g900);font-weight:500;">Usaha kuliner &amp; ritel pangan mikro-kecil kehilangan margin setiap hari karena <b>stok layak konsumsi terbuang</b> — tak ada mekanisme <b>non-tunai, tercatat, berbiaya rendah</b> untuk mengubah surplus jadi nilai, sementara konsumen berpenghasilan rendah di radius yang sama butuh pangan terjangkau.</p>
+        </div>
+      </div>
+      <!-- RAT table -->
+      <div class="card" style="flex:1;padding:14px 16px;">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;margin-bottom:8px;">RISKIEST ASSUMPTIONS — DIUJI LEBIH DULU</div>
+        <table class="tbl">
+          <tr><th style="width:34px;">#</th><th>Asumsi</th><th style="width:92px;">Jenis</th></tr>
+          <tr><td class="g">A1</td><td>Pelaku usaha bersedia mendaftarkan surplus secara rutin &amp; terbuka</td><td>Desirability</td></tr>
+          <tr><td class="g">A2</td><td>Kredit internal non-tunai lebih menarik daripada diskon tunai</td><td>Desirability</td></tr>
+          <tr><td class="g">A3</td><td>Konsumen mau membeli surplus bila identitas toko asal transparan</td><td>Desirability</td></tr>
+          <tr><td class="g">A4</td><td>Sistem kredit dapat berputar tanpa macet (tanpa penumpukan saldo)</td><td>Feasibility</td></tr>
+          <tr><td class="g">A5</td><td>Margin penyaluran B2C menutup biaya akuisisi</td><td>Viability</td></tr>
+        </table>
+        <p style="font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.4;">A1–A3 berada di kuadran <b>penting &amp; tanpa bukti</b> → diuji lebih dulu (lihat Slide 12). Batasan: hanya pangan layak konsumsi; belum mencakup logistik nasional.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="fn">Kerangka: <b>Bland &amp; Osterwalder</b>, <i>Testing Business Ideas</i> (2020) — Assumption Mapping &amp; Riskiest Assumption Test. Sikap &amp; minat konsumen kurangi food waste: <b>Ilmi (Undip)</b>; niat beli surplus: <b>Hua dkk. (2023)</b>, <i>Sustainability</i> 15:13000.</div><div class="foot-r"><span class="mk">FoodLink</span> · Tim FoodLink · 04/15</div></div>
+  <style>.fstep{flex:1;border-radius:10px;padding:12px 8px;text-align:center;font-size:12.5px;font-weight:700;line-height:1.2;}.fstep span{font-weight:500;font-size:10.5px;color:var(--muted);}.farr{color:var(--g300);font-weight:800;}</style>
+</section>
+
+<!-- ============================ SLIDE 5 — SOLUSI & PROBLEM-SOLUTION FIT ============================ -->
+<section class="slide" id="s5">
+  <div class="pad">
+    <div class="toprow"><span class="kicker"><span class="num">05</span> Solution · Problem-Solution Fit</span><span class="crit">Produk / Layanan</span></div>
+    <h2 class="headline">FoodLink <span class="hl">menutup lingkaran</span>: surplus yang dulu jadi biaya kini berputar sebagai kredit dan sebagai pangan terjangkau.</h2>
+
+    <div class="row" style="margin-top:18px;">
+      <!-- circular loop -->
+      <div class="card" style="flex:.92;padding:12px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;align-self:flex-start;">EKONOMI SIRKULAR FOODLINK</div>
+        <svg width="330" height="300" viewBox="0 0 330 300">
+          <defs><marker id="ah" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#2E7D32"/></marker></defs>
+          <path d="M165 60 A100 100 0 0 1 258 205" fill="none" stroke="#43A047" stroke-width="4" marker-end="url(#ah)"/>
+          <path d="M240 225 A100 100 0 0 1 90 225" fill="none" stroke="#43A047" stroke-width="4" marker-end="url(#ah)"/>
+          <path d="M72 205 A100 100 0 0 1 150 62" fill="none" stroke="#43A047" stroke-width="4" marker-end="url(#ah)"/>
+          <g font-family="Poppins" font-size="11" font-weight="600" text-anchor="middle">
+            <circle cx="165" cy="52" r="34" fill="#1B5E20"/><text x="165" y="48" fill="#fff">Mitra</text><text x="165" y="61" fill="#A5D6A7">Usaha</text>
+            <circle cx="268" cy="215" r="34" fill="#2E7D32"/><text x="268" y="211" fill="#fff">Platform</text><text x="268" y="224" fill="#A5D6A7">FoodLink</text>
+            <circle cx="62" cy="215" r="34" fill="#43A047"/><text x="62" y="211" fill="#fff">Kanal</text><text x="62" y="224" fill="#fff">B2B·B2C</text>
+          </g>
+          <text x="165" y="160" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="13" fill="#2E7D32">SURPLUS</text>
+          <text x="165" y="176" text-anchor="middle" font-size="10.5" fill="#5E6F63">berputar, tak terbuang</text>
+        </svg>
+        <div style="align-self:stretch;background:var(--g100);border-radius:10px;padding:8px 12px;text-align:center;">
+          <span style="font-size:11px;color:var(--muted);">North Star Metric</span> <b style="color:var(--g700);font-size:13px;">Kg surplus terserap / minggu</b>
+        </div>
+      </div>
+      <!-- PSF table -->
+      <div class="card" style="flex:1.28;padding:14px 16px;">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;margin-bottom:8px;">PROBLEM → SOLUTION FIT</div>
+        <table class="tbl">
+          <tr><th>Pain tervalidasi</th><th>Fitur FoodLink</th><th style="width:120px;">Metrik pembuktian</th></tr>
+          <tr><td>Surplus terbuang tiap hari</td><td>Input stok surplus &lt; 30 detik</td><td class="g">% surplus terserap</td></tr>
+          <tr><td>Arus kas tertekan</td><td>Kredit internal non-tunai</td><td class="g">Nilai barter / mitra</td></tr>
+          <tr><td>Kerugian tak tercatat</td><td>Dashboard penyerapan &amp; riwayat</td><td class="g">Rp terselamatkan</td></tr>
+          <tr><td>Takut merusak citra merek</td><td>Kontrol harga + branding toko asal</td><td class="g">Retensi mitra bln-3</td></tr>
+          <tr><td>Konsumen ragu keamanan</td><td>Label layak konsumsi + identitas toko</td><td class="g">NPS konsumen</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="fn">Konsep <i>circular economy</i> pangan &amp; <i>surplus food redistribution</i>: <b>Padthar dkk. (2024)</b>, <i>Resources</i> 13(6):79; <b>Chauhan dkk. (2021)</b>, <i>J. Cleaner Production</i> 295:126438.</div><div class="foot-r"><span class="mk">FoodLink</span> · Tim FoodLink · 05/15</div></div>
+</section>
+
+<!-- ============================ SLIDE 6 — PRODUK & MVP: ARSITEKTUR TIK ============================ -->
+<section class="slide" id="s6">
+  <div class="pad">
+    <div class="toprow"><span class="kicker"><span class="num">06</span> Product · MVP (PMF)</span><span class="crit">Arsitektur TIK</span></div>
+    <h2 class="headline">MVP kami berjalan pada <span class="hl">fitur inti</span> — bukan sekadar mockup, tapi alur transaksi yang dapat diuji.</h2>
+
+    <div class="row" style="margin-top:18px;">
+      <!-- features -->
+      <div class="card" style="flex:1;padding:14px 18px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><span class="chip">Status: Prototipe fungsional</span><span class="chip amber">Web mitra + Mobile konsumen</span></div>
+        <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;margin-bottom:8px;">5 FITUR INTI MVP</div>
+        <div class="col" style="gap:8px;">
+          <div class="feat"><span class="fi">1</span>Registrasi &amp; verifikasi mitra usaha</div>
+          <div class="feat"><span class="fi">2</span>Input stok surplus + harga &amp; batas waktu layak konsumsi</div>
+          <div class="feat" style="background:var(--g100);border-color:var(--g300);"><span class="fi" style="background:var(--g600);color:#fff;">3</span><b>Engine Kredit Internal</b> — ledger, saldo, riwayat barter</div>
+          <div class="feat"><span class="fi">4</span>Marketplace B2C — filter radius &amp; harga</div>
+          <div class="feat"><span class="fi">5</span>Dashboard penyerapan surplus (volume · rupiah · tren)</div>
+        </div>
+      </div>
+      <!-- architecture -->
+      <div class="col" style="flex:1.05;">
+        <div class="card" style="padding:14px 18px;">
+          <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;margin-bottom:12px;">ARSITEKTUR 3 LAPIS</div>
+          <div class="col" style="gap:8px;">
+            <div class="arch">CLIENT · Next.js (web mitra) + Aplikasi B2C</div>
+            <div class="acx">▾</div>
+            <div class="arch" style="background:var(--g600);color:#fff;position:relative;">API &amp; BUSINESS LOGIC · Laravel / Node.js
+              <span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:9.5px;background:var(--amber);color:#3a2b00;border-radius:6px;padding:2px 7px;font-weight:700;">Credit Ledger Engine</span></div>
+            <div class="acx">▾</div>
+            <div class="arch">DATA &amp; SERVICES · PostgreSQL · QRIS/Midtrans · Maps API</div>
+          </div>
+        </div>
+        <div class="card" style="padding:12px 18px;">
+          <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;margin-bottom:8px;">KEUNGGULAN TIK</div>
+          <ul style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.5;">
+            <li>Ledger tercatat otomatis → transparansi &amp; anti-manipulasi saldo.</li>
+            <li>Alur input &lt; 30 detik, data granular per-SKU per-jam.</li>
+          </ul>
+          <p style="font-size:11px;color:var(--muted);margin:8px 0 0;">Di luar cakupan MVP (disengaja): integrasi logistik nasional → model <i>pickup</i> di lokasi mitra.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="fn">Integrasi pembayaran via <b>API Midtrans</b> (Laravel) &amp; arsitektur platform redistribusi surplus: <b>Aditya dkk. (2022)</b>, <i>J-PTIIK</i> 6(8); <b>Devika dkk. (2026)</b>, <i>IJSMT</i> 2(5).</div><div class="foot-r"><span class="mk">FoodLink</span> · Tim FoodLink · 06/15</div></div>
+  <style>.feat{display:flex;align-items:center;gap:10px;font-size:13px;background:#F3F8F3;border:1px solid var(--line);border-radius:10px;padding:8px 11px;}
+  .fi{width:22px;height:22px;flex:0 0 auto;border-radius:6px;background:#fff;border:1px solid var(--g300);color:var(--g700);font-family:'Poppins';font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;}
+  .arch{background:#EAF3EA;border:1px solid var(--g300);border-radius:10px;padding:12px 14px;font-family:'Poppins';font-weight:600;font-size:12.5px;color:var(--g800);}
+  .acx{text-align:center;color:var(--g300);font-size:13px;line-height:.4;}</style>
+</section>
+
+<!-- ============================ SLIDE 7 — KEUNGGULAN KOMPETITIF ============================ -->
+<section class="slide" id="s7">
+  <div class="pad">
+    <div class="toprow"><span class="kicker"><span class="num">07</span> Competitive Advantage</span><span class="crit">Produk &amp; Strategi</span></div>
+    <h2 class="headline">Semua pesaing menjual sisa makanan dengan <span class="hl">diskon</span>; hanya FoodLink membuat surplus <span class="hl">berputar antar pelaku usaha</span>.</h2>
+
+    <div class="row" style="margin-top:16px;">
+      <!-- positioning map -->
+      <div class="card" style="flex:1;padding:14px 16px;">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;">POSITIONING MAP</div>
+        <svg width="100%" height="270" viewBox="0 0 380 270">
+          <line x1="40" y1="20" x2="40" y2="235" stroke="#CBD8CD" stroke-width="1.5"/>
+          <line x1="30" y1="230" x2="365" y2="230" stroke="#CBD8CD" stroke-width="1.5"/>
+          <text x="200" y="255" text-anchor="middle" font-size="10.5" fill="#5E6F63">Linear (sekali pakai) → Sirkular (berputar)</text>
+          <text x="20" y="125" text-anchor="middle" font-size="10.5" fill="#5E6F63" transform="rotate(-90 20 125)">Manual → Terdigitalisasi &amp; terukur</text>
+          <circle cx="95" cy="180" r="7" fill="#B9CBBB"/><text x="107" y="183" font-size="10" fill="#5E6F63">Diskon manual (IG/WA)</text>
+          <circle cx="120" cy="90" r="7" fill="#B9CBBB"/><text x="132" y="93" font-size="10" fill="#5E6F63">Aplikasi surplus (B2C diskon)</text>
+          <circle cx="150" cy="150" r="7" fill="#B9CBBB"/><text x="162" y="153" font-size="10" fill="#5E6F63">NGO food rescue (donasi)</text>
+          <circle cx="305" cy="62" r="15" fill="#2E7D32"/><circle cx="305" cy="62" r="26" fill="none" stroke="#43A047" stroke-width="2" opacity=".5"/>
+          <text x="305" y="40" text-anchor="middle" font-family="Poppins" font-weight="700" font-size="11" fill="#1B5E20">FoodLink</text>
+        </svg>
+      </div>
+      <!-- moats + competitors -->
+      <div class="col" style="flex:1.1;">
+        <div class="card" style="padding:10px 14px;">
+          <table class="tbl" style="font-size:11.5px;">
+            <tr><th>Pemain</th><th>Model</th><th>Keterbatasan</th></tr>
+            <tr><td>Aplikasi surplus food</td><td>B2C diskon</td><td>Surplus keluar sistem sekali pakai; UMKM mikro tak terlayani</td></tr>
+            <tr><td>NGO food rescue</td><td>Donasi/CSR</td><td>Tidak berkelanjutan ekonomi bagi usaha</td></tr>
+            <tr><td>Diskon manual (closing)</td><td>Ad-hoc</td><td>Merusak harga, tanpa data, tanpa jejak</td></tr>
+          </table>
+        </div>
+        <div class="row" style="gap:10px;">
+          <div class="moat"><div class="mi">🔄</div><b>Kredit Internal B2B</b><span>Satu-satunya mekanisme sirkular antar-usaha → switching cost &amp; efek jaringan.</span></div>
+          <div class="moat"><div class="mi">📊</div><b>Data terverifikasi</b><span>Aset termonetisasi sebagai pelaporan dampak/ESG korporasi.</span></div>
+          <div class="moat"><div class="mi">🏷️</div><b>Anti-stigma</b><span>Branding toko asal dipertahankan → mitra mau ikut, konsumen percaya.</span></div>
+        </div>
+        <div style="font-size:11.5px;color:var(--g700);font-weight:600;background:var(--g100);border-radius:8px;padding:7px 12px;">Insight: pesaing memperebutkan sisi <b>permintaan</b>; FoodLink memenangkan sisi <b>pasokan</b> — yang paling sulit ditiru.</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="fn">Analisis lanskap pesaing &amp; strategi <i>circular business model</i>; faktor adopsi platform berbagi pangan: <b>Hua dkk. (2023)</b>, <i>Sustainability</i> 15:13000.</div><div class="foot-r"><span class="mk">FoodLink</span> · Tim FoodLink · 07/15</div></div>
+  <style>.moat{flex:1;background:#F3F8F3;border:1px solid var(--line);border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:2px;font-size:12px;}.moat b{font-size:12.5px;color:var(--g700);}.moat span{font-size:10.5px;color:var(--muted);line-height:1.35;}.mi{font-size:16px;}</style>
+</section>
+
+<!-- ============================ SLIDE 8 — TAM/SAM/SOM ============================ -->
+<section class="slide" id="s8">
+  <div class="pad">
+    <div class="toprow"><span class="kicker"><span class="num">08</span> Market Size</span><span class="crit">Pasar · TAM / SAM / SOM</span></div>
+    <h2 class="headline"><span class="hl">Rp 63 triliun</span> nilai surplus dapat diperdagangkan tiap tahun — kami menghitungnya <span class="hl">dari bawah</span>, bukan dari klaim.</h2>
+
+    <div class="row" style="margin-top:16px;">
+      <!-- funnel -->
+      <div class="card" style="flex:.82;padding:16px 18px;display:flex;flex-direction:column;align-items:center;gap:8px;">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;align-self:flex-start;">METODE BOTTOM-UP</div>
+        <div class="fnl" style="width:96%;background:var(--g300);color:var(--g900);"><b>TAM</b> · Rp 63 T GMV<span>≈ Rp 7,5 T potensi pendapatan</span></div>
+        <div class="fnl" style="width:74%;background:var(--g500);"><b>SAM</b> · Rp 3,4 T GMV<span>≈ Rp 409 M pendapatan</span></div>
+        <div class="fnl" style="width:52%;background:var(--g800);"><b>SOM</b> · Rp 6,5 M<span>target Th-3 (1,6% SAM)</span></div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:4px;">Uji silang TAM = 29–74% kerugian FLW level usaha → <b>konservatif</b>. (M = miliar)</div>
+      </div>
+      <!-- formulas + SOM table -->
+      <div class="col" style="flex:1.18;">
+        <div class="card" style="padding:12px 16px;">
+          <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;margin-bottom:8px;">PERHITUNGAN TERBUKA</div>
+          <div class="col" style="gap:6px;">
+            <div class="fm"><span class="fmt">TAM</span><span class="mono">4,2 jt unit usaha × Rp 50 rb/hari × 300 hari = Rp 63 T</span></div>
+            <div class="fm"><span class="fmt">SAM</span><span class="mono">756 rb unit (10 kota Jawa) × 30% digital-ready = 227 rb unit</span></div>
+            <div class="fm"><span class="fmt">SOM</span><span class="mono">6.000 mitra aktif Th-3 → Rp 6,5 M pendapatan</span></div>
+          </div>
+        </div>
+        <div class="card" style="padding:10px 16px;">
+          <table class="tbl" style="font-size:12px;">
+            <tr><th>Skenario</th><th class="c">Mitra aktif</th><th class="c">GMV</th><th class="c">Pendapatan</th></tr>
+            <tr><td>Th-1 (DIY · Yogyakarta)</td><td class="c">300</td><td class="c">Rp 2,7 M</td><td class="c g">Rp 324 jt</td></tr>
+            <tr><td>Th-2 (+Solo, Semarang)</td><td class="c">1.500</td><td class="c">Rp 13,5 M</td><td class="c g">Rp 1,6 M</td></tr>
+            <tr><td>Th-3 (+Surabaya, Bandung)</td><td class="c">6.000</td><td class="c">Rp 54 M</td><td class="c g">Rp 6,5 M</td></tr>
+          </table>
+        </div>
+        <div style="font-size:11px;color:var(--muted);">Asumsi yang akan divalidasi: nilai surplus/hari/mitra · penyerapan 60% · take rate 12%.</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="fn">Sumber jumlah unit usaha: <b>BPS</b>, statistik UMKM &amp; usaha kuliner/ritel pangan. Skala limbah Indonesia: <b>Padthar dkk. (2024)</b>; <b>Chrismanta dkk. (2026)</b>. Semua asumsi bersifat model &amp; diuji pada Slide 12.</div><div class="foot-r"><span class="mk">FoodLink</span> · Tim FoodLink · 08/15</div></div>
+  <style>.fnl{border-radius:10px;padding:12px 14px;color:#fff;font-family:'Poppins';font-weight:600;font-size:14px;text-align:center;line-height:1.15;}.fnl span{display:block;font-weight:500;font-size:10.5px;opacity:.92;margin-top:2px;}
+  .fm{display:flex;align-items:center;gap:10px;background:#F3F8F3;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:11.5px;}
+  .fmt{background:var(--g700);color:#fff;border-radius:5px;padding:2px 8px;font-family:'Poppins';font-weight:700;font-size:11px;flex:0 0 auto;}</style>
+</section>
+
+<!-- ============================ SLIDE 9 — EARLY ADOPTERS & BEACHHEAD ============================ -->
+<section class="slide" id="s9">
+  <div class="pad">
+    <div class="toprow"><span class="kicker"><span class="num">09</span> Early Adopters · Beachhead</span><span class="crit">Pasar</span></div>
+    <h2 class="headline">Kami tidak menyerang seluruh Indonesia — kami mulai dari <span class="hl">300 warung di Yogyakarta</span> yang paling menderita.</h2>
+
+    <div class="row" style="margin-top:18px;">
+      <!-- personas -->
+      <div class="col" style="flex:1.05;">
+        <div class="card" style="padding:12px 16px;border-left:4px solid var(--g600);">
+          <div style="font-family:'Poppins';font-weight:700;color:var(--g700);font-size:13.5px;">Persona B2B — Pemilik usaha mikro</div>
+          <ul style="margin:6px 0 0;padding-left:16px;font-size:12px;line-height:1.45;color:var(--ink);">
+            <li>Omzet Rp 1–5 jt/hari; produk berdaya simpan pendek (bakery, rice box, katering)</li>
+            <li>Sudah menerima QRIS / terdaftar di layanan pesan-antar</li>
+            <li>Pemilik terlibat operasional harian → keputusan cepat</li>
+          </ul>
+        </div>
+        <div class="card" style="padding:12px 16px;border-left:4px solid var(--g500);">
+          <div style="font-family:'Poppins';font-weight:700;color:var(--g700);font-size:13.5px;">Persona B2C — Konsumen sensitif harga</div>
+          <ul style="margin:6px 0 0;padding-left:16px;font-size:12px;line-height:1.45;color:var(--ink);">
+            <li>Mahasiswa &amp; pekerja informal, penghasilan ≤ Rp 3 jt/bulan</li>
+            <li>Radius 3 km dari klaster mitra; terbiasa transaksi digital</li>
+          </ul>
+        </div>
+        <div style="display:flex;gap:8px;"><span class="chip amber">Insentif pembuka: pendaftaran mitra Rp 0 (fase awal)</span></div>
+      </div>
+      <!-- beachhead map + wedge -->
+      <div class="col" style="flex:1.05;">
+        <div class="card" style="padding:12px 16px;">
+          <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;">STRATEGI DENSITY-FIRST — YOGYAKARTA</div>
+          <svg width="100%" height="150" viewBox="0 0 380 150">
+            <rect x="0" y="0" width="380" height="150" fill="#F3F8F3" rx="8"/>
+            <circle cx="95" cy="70" r="42" fill="#43A047" fill-opacity=".16" stroke="#43A047" stroke-width="1.5"/>
+            <circle cx="200" cy="95" r="38" fill="#43A047" fill-opacity=".16" stroke="#43A047" stroke-width="1.5"/>
+            <circle cx="285" cy="58" r="40" fill="#43A047" fill-opacity=".16" stroke="#43A047" stroke-width="1.5"/>
+            <circle cx="95" cy="70" r="5" fill="#1B5E20"/><circle cx="200" cy="95" r="5" fill="#1B5E20"/><circle cx="285" cy="58" r="5" fill="#1B5E20"/>
+            <text x="95" y="70" dy="-48" text-anchor="middle" font-size="10" fill="#2E7D32" font-weight="700">Kampus</text>
+            <text x="200" y="95" dy="-44" text-anchor="middle" font-size="10" fill="#2E7D32" font-weight="700">Pasar</text>
+            <text x="285" y="58" dy="-46" text-anchor="middle" font-size="10" fill="#2E7D32" font-weight="700">Perkantoran</text>
+            <text x="190" y="140" text-anchor="middle" font-size="9.5" fill="#5E6F63">3 klaster radius 3 km — biaya pickup rendah, iterasi harian</text>
+          </svg>
+        </div>
+        <div class="card" style="padding:12px 16px;">
+          <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;margin-bottom:8px;">WEDGE MASUK</div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;">
+            <span class="wedge">Komunitas &amp; asosiasi UMKM</span><span class="farr">▸</span>
+            <span class="wedge">Klaster geografis</span><span class="farr">▸</span>
+            <span class="wedge">Komunitas mahasiswa</span><span class="farr">▸</span>
+            <span class="wedge">Media sosial</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="fn">Beachhead → ekspansi (lihat Slide 14). Pemilihan pasar awal berbasis kepadatan UMKM kuliner &amp; populasi mahasiswa Yogyakarta. Segmentasi adopsi (peritel vs produsen): <b>Padthar dkk. (2024)</b>.</div><div class="foot-r"><span class="mk">FoodLink</span> · Tim FoodLink · 09/15</div></div>
+  <style>.wedge{background:var(--g100);color:var(--g700);border-radius:7px;padding:6px 9px;line-height:1.15;text-align:center;flex:1;}</style>
+</section>
+
+<!-- ============================ SLIDE 10 — BUSINESS MODEL CANVAS ============================ -->
+<section class="slide" id="s10">
+  <div class="pad" style="padding:44px 56px 52px;">
+    <div class="toprow"><span class="kicker"><span class="num">10</span> Business Model Canvas</span>
+      <span class="crit"><span class="tagn" style="margin-right:6px;"></span>= pengembangan pasca-MVP · Strategi Bisnis</span></div>
+    <h2 class="headline" style="font-size:24px;margin-top:8px;">Satu halaman yang menunjukkan bagaimana seluruh bagian FoodLink <span class="hl">saling mengunci</span>.</h2>
+
+    <div class="bmc" style="margin-top:14px;">
+      <div class="bx" style="grid-area:kp"><h4>🤝 Key Partners</h4><ul><li>Pelaku usaha kuliner &amp; ritel (penyedia + pengguna barter)</li><li>Komunitas/asosiasi UMKM</li><li>Komunitas lingkungan &amp; mahasiswa</li><li>Penyedia pembayaran (QRIS)</li></ul></div>
+      <div class="bx" style="grid-area:ka"><h4>⚙️ Key Activities</h4><ul><li>Pengembangan &amp; iterasi platform</li><li>Fasilitasi barter B2B (kredit internal)</li><li>Penyaluran surplus B2C</li><li><span class="nw"></span>Akuisisi &amp; pendampingan mitra</li></ul></div>
+      <div class="bx" style="grid-area:kr"><h4>🧩 Key Resources</h4><ul><li>Platform digital web/mobile</li><li><span class="nw"></span>Credit Ledger Engine</li><li>Basis data surplus terverifikasi</li><li>Tim pengembang internal</li></ul></div>
+      <div class="bx vp" style="grid-area:vp"><h4>💎 Value Propositions</h4><ul><li><b>B2B:</b> tekan pemborosan, jaga arus kas (non-tunai), bukti dampak terukur</li><li><b>B2C:</b> pangan layak &amp; terjangkau, transparansi asal produk</li></ul></div>
+      <div class="bx" style="grid-area:cr"><h4>💬 Customer Relationship</h4><ul><li>Kepercayaan (branding toko asal)</li><li>Transparansi data</li><li>Kemudahan &amp; kelancaran transaksi</li><li>Pendampingan onboarding</li></ul></div>
+      <div class="bx" style="grid-area:ch"><h4>🚚 Channels</h4><ul><li>Platform web/mobile</li><li>Aplikasi B2C</li><li>Komunitas &amp; asosiasi</li><li>Media sosial</li></ul></div>
+      <div class="bx" style="grid-area:cs"><h4>👥 Customer Segments</h4><ul><li>Pelaku usaha kuliner &amp; ritel pangan</li><li>Konsumen akhir berpenghasilan rendah</li><li><span class="nw"></span>Korporasi hotel/ritel (Fase 2)</li></ul></div>
+      <div class="bx" style="grid-area:co"><h4>🧮 Cost Structure</h4><ul style="columns:2;"><li>Pengembangan fitur inti platform</li><li>Operasional, pengujian &amp; evaluasi</li><li>Akuisisi mitra &amp; konsumen</li><li>Biaya payment gateway</li></ul></div>
+      <div class="bx rev" style="grid-area:rev"><h4>💰 Revenue Streams</h4><ul style="columns:2;"><li>Margin penyaluran surplus B2C (MVP)</li><li><span class="nw"></span>Langganan SaaS + fee barter (Fase 2)</li><li><span class="nw"></span>Layanan data &amp; pelaporan dampak/ESG (Fase 3)</li></ul></div>
+    </div>
+  </div>
+  <div class="foot" style="bottom:16px;"><div class="fn">Kerangka <b>Business Model Canvas</b> (Osterwalder &amp; Pigneur). Catatan: belum mencakup logistik nasional; sisi B2B non-tunai. <b>Osterwalder &amp; Pigneur</b>, <i>Business Model Generation</i> (2010).</div><div class="foot-r"><span class="mk">FoodLink</span> · 10/15</div></div>
+  <style>
+    .bmc{display:grid;gap:8px;height:396px;
+      grid-template-columns:repeat(5,1fr);
+      grid-template-rows:1fr 1fr 1.15fr;
+      grid-template-areas:"kp ka vp cr cs" "kp kr vp ch cs" "co co co rev rev";}
+    .bx{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;overflow:hidden;}
+    .bx h4{font-family:'Poppins';font-size:11px;color:var(--g700);margin:0 0 4px;font-weight:700;}
+    .bx ul{margin:0;padding-left:13px;font-size:9.7px;line-height:1.34;color:var(--ink);}
+    .bx li{margin-bottom:1px;}
+    .bx.vp{border:2px solid var(--g600);background:var(--g100);} .bx.rev{border:2px solid var(--amber);}
+    .nw{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-right:4px;vertical-align:middle;}
+  </style>
+</section>
+
+<!-- ============================ SLIDE 11 — MONETISASI & UNIT ECONOMICS ============================ -->
+<section class="slide" id="s11">
+  <div class="pad">
+    <div class="toprow"><span class="kicker"><span class="num">11</span> Monetisasi · Unit Economics</span><span class="crit">Strategi Bisnis</span></div>
+    <h2 class="headline">Setiap mitra <span class="hl">membayar dirinya sendiri</span> dalam waktu kurang dari dua bulan.</h2>
+
+    <div class="row" style="margin-top:18px;">
+      <!-- monetization staircase -->
+      <div class="card" style="flex:1;padding:14px 18px;">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;margin-bottom:10px;">ROADMAP MONETISASI 3 FASE</div>
+        <div style="display:flex;align-items:flex-end;gap:10px;height:150px;">
+          <div class="stair" style="height:56%;"><div class="st-h">Fase 1 · MVP</div><div class="st-b">Margin B2C<br><span>take rate ±12%</span></div></div>
+          <div class="stair" style="height:78%;background:var(--g600);"><div class="st-h">Fase 2 · Th-2</div><div class="st-b" style="color:#fff;">Langganan + fee barter<br><span style="color:#DFF0E1;">Rp 49–99 rb/bln</span></div></div>
+          <div class="stair" style="height:100%;background:var(--g800);"><div class="st-h">Fase 3 · Th-3</div><div class="st-b" style="color:#fff;">Data &amp; ESG (B2B2B)<br><span style="color:#DFF0E1;">laporan terverifikasi</span></div></div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:10px;background:var(--g100);border-radius:8px;padding:7px 11px;">⚖️ Kredit B2B = voucher <b>closed-loop</b> tak dapat dicairkan → bukan uang elektronik, tanpa kewajiban lisensi sistem pembayaran pada tahap ini.</div>
+      </div>
+      <!-- unit economics -->
+      <div class="col" style="flex:1;">
+        <div class="row">
+          <div class="kpi" style="border-top:4px solid var(--g600);"><div class="n">± 2 bln</div><div class="l">Payback period CAC mitra</div></div>
+          <div class="kpi" style="border-top:4px solid var(--amber);"><div class="n" style="color:#B4740A;">9×</div><div class="l">LTV / CAC (retensi 18 bln → LTV Rp 2,25 jt)</div></div>
+        </div>
+        <div class="card" style="padding:12px 16px;">
+          <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.05em;margin-bottom:6px;">UNIT ECONOMICS / MITRA / BULAN</div>
+          <table class="tbl" style="font-size:12px;">
+            <tr><td>GMV (Rp 50 rb × 25 hari)</td><td class="c g">Rp 1.250.000</td></tr>
+            <tr><td>Pendapatan platform @12%</td><td class="c g">Rp 150.000</td></tr>
+            <tr><td>Biaya variabel (gateway + notifikasi)</td><td class="c">− Rp 25.000</td></tr>
+            <tr><td><b>Contribution margin</b></td><td class="c g"><b>Rp 125.000 (83%)</b></td></tr>
+          </table>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px;">Sisi konsumen: AOV Rp 15 rb · margin Rp 1.800/transaksi · 3×/bln · payback ± 1,5 bln.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="fn">Model asumsi; divalidasi melalui eksperimen pada Slide 12. Sensitivitas harga &amp; niat beli surplus: <b>Hua dkk. (2023)</b>. Integrasi pembayaran <b>API Midtrans</b>: <b>Aditya dkk. (2022)</b>.</div><div class="foot-r"><span class="mk">FoodLink</span> · Tim FoodLink · 11/15</div></div>
+  <style>.stair{flex:1;background:var(--g300);border-radius:10px 10px 0 0;display:flex;flex-direction:column;justify-content:flex-start;padding:8px 9px;position:relative;}
+  .st-h{font-family:'Poppins';font-weight:700;font-size:10.5px;color:var(--g900);}
+  .st-b{font-size:10.5px;font-weight:600;color:var(--g900);line-height:1.25;margin-top:4px;}.st-b span{font-weight:500;font-size:9.5px;}</style>
+</section>
+
+<!-- ============================ SLIDE 12 — DESAIN & URUTAN EKSPERIMEN ============================ -->
+<section class="slide" id="s12">
+  <div class="pad">
+    <div class="toprow"><span class="kicker"><span class="num">12</span> Desain &amp; Urutan Eksperimen</span><span class="crit">Masalah 20% · Traksi 10%</span></div>
+    <h2 class="headline">Kami menguji asumsi <span class="hl">termurah lebih dulu</span>, lalu naik ke bukti yang lebih kuat — kaidah <span class="hl">Testing Business Ideas</span>.</h2>
+
+    <div class="row" style="margin-top:14px;">
+      <!-- experiment map -->
+      <div class="card" style="flex:1.02;padding:12px 14px;">
+        <div style="font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.05em;">PETA EKSPERIMEN — biaya vs kekuatan bukti</div>
+        <svg width="100%" height="238" viewBox="0 0 440 238">
+          <!-- axes -->
+          <line x1="42" y1="14" x2="42" y2="206" stroke="#B9CDBC" stroke-width="1.5"/>
+          <line x1="42" y1="206" x2="428" y2="206" stroke="#B9CDBC" stroke-width="1.5"/>
+          <polygon points="42,10 38,20 46,20" fill="#B9CDBC"/><polygon points="432,206 422,202 422,210" fill="#B9CDBC"/>
+          <text x="10" y="112" font-size="10" fill="#5E6F63" transform="rotate(-90 12,112)" text-anchor="middle">Biaya &amp; waktu →</text>
+          <text x="235" y="228" font-size="10" fill="#5E6F63" text-anchor="middle">Kekuatan bukti →</text>
+          <!-- discovery / validation zones -->
+          <rect x="46" y="120" width="200" height="84" fill="#43A047" fill-opacity=".08" rx="6"/>
+          <rect x="250" y="18" width="176" height="186" fill="#1B5E20" fill-opacity=".08" rx="6"/>
+          <text x="60" y="135" font-size="9.5" fill="#2E7D32" font-weight="700">DISCOVERY (E1–E4)</text>
+          <text x="340" y="32" font-size="9.5" fill="#14532B" font-weight="700" text-anchor="middle">VALIDATION (E5–E9)</text>
+          <!-- priority path E1→E2→E5→E7 -->
+          <path d="M110,182 L150,176 L300,120 L392,60" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="5 4"/>
+          <!-- dots -->
+          <g font-size="9" font-weight="700" text-anchor="middle">
+            <circle cx="78" cy="190" r="10" fill="#A5D6A7"/><text x="78" y="193" fill="#14532B">E3</text>
+            <circle cx="110" cy="182" r="11" fill="#43A047"/><text x="110" y="185" fill="#fff">E1</text>
+            <circle cx="150" cy="176" r="10" fill="#66BB6A"/><text x="150" y="179" fill="#fff">E2</text>
+            <circle cx="185" cy="150" r="10" fill="#A5D6A7"/><text x="185" y="153" fill="#14532B">E4</text>
+            <circle cx="215" cy="122" r="10" fill="#66BB6A"/><text x="215" y="125" fill="#fff">E6</text>
+            <circle cx="262" cy="100" r="10" fill="#2E7D32"/><text x="262" y="103" fill="#fff">E8</text>
+            <circle cx="300" cy="120" r="11" fill="#1B5E20"/><text x="300" y="123" fill="#fff">E5</text>
+            <circle cx="350" cy="92" r="10" fill="#14532B"/><text x="350" y="95" fill="#fff">E9</text>
+            <circle cx="392" cy="60" r="11" fill="#0E3D18"/><text x="392" y="63" fill="#fff">E7</text>
+          </g>
+        </svg>
+        <div style="font-size:10.5px;color:var(--muted);"><span class="dt" style="background:#F59E0B;"></span>Urutan prioritas bila waktu terbatas: <b>E1 → E2 → E5 → E7</b> (bukti terbesar, biaya ≈ nol).</div>
+      </div>
+      <!-- table + test card -->
+      <div class="col" style="flex:1.18;">
+        <table class="tbl" style="font-size:11px;">
+          <tr><th>#</th><th>Eksperimen</th><th class="c">Metrik</th><th class="c">Ambang</th></tr>
+          <tr><td><b>E1</b></td><td>Customer interview pelaku usaha</td><td>surplus = 3 masalah teratas</td><td class="c g">≥ 60%</td></tr>
+          <tr><td><b>E2</b></td><td>Survei online konsumen</td><td>bersedia beli surplus −40%</td><td class="c g">≥ 50%</td></tr>
+          <tr><td><b>E5</b></td><td>Concierge/Wizard-of-Oz (2 mgg, 5 mitra)</td><td>% surplus terserap</td><td class="c g">≥ 50%</td></tr>
+          <tr><td><b>E7</b></td><td>Single-feature MVP kredit barter (4 mgg)</td><td>mitra barter ke-2</td><td class="c g">≥ 40%</td></tr>
+          <tr><td><b>E9</b></td><td>Uji harga (A/B bundle)</td><td>konversi &amp; margin</td><td class="c g">≥ 10%</td></tr>
+        </table>
+        <div class="card" style="padding:10px 14px;border-left:4px solid var(--amber);">
+          <div style="font-family:'Poppins';font-weight:700;font-size:11.5px;color:var(--g700);margin-bottom:5px;">🧪 TEST CARD — contoh artefak (E1)</div>
+          <div class="tc"><b>Hipotesis</b> Pemilik usaha kuliner menganggap surplus salah satu 3 masalah operasional teratas.</div>
+          <div class="tc"><b>Tes</b> Wawancara mendalam 15 pelaku usaha di klaster Yogyakarta.</div>
+          <div class="tc"><b>Metrik</b> % menyebut surplus di 3 teratas · <b>Kriteria</b> lulus bila ≥ 60%.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="fn">Kerangka <b>Testing Business Ideas</b> (Bland &amp; Osterwalder) — urutan eksperimen &amp; pustaka tes hlm. 98–99. E3/E4/E6/E8 pada catatan lampiran. Uji fungsional (blackbox) sistem: <b>Aditya dkk. (2022)</b>, <i>J-PTIIK</i> 6(8).</div><div class="foot-r"><span class="mk">FoodLink</span> · 12/15</div></div>
+  <style>.dt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle;}.tc{font-size:10.5px;line-height:1.4;color:var(--ink);margin-bottom:2px;}.tc b{color:var(--g700);}</style>
+</section>
+
+<!-- ============================ SLIDE 13 — TRAKSI / HASIL PENGUJIAN PASAR ============================ -->
+<section class="slide" id="s13">
+  <div class="pad">
+    <div class="toprow"><span class="kicker"><span class="num">13</span> Traksi · Hasil Pengujian Pasar</span><span class="crit">Daya Tarik / Traksi 10%</span></div>
+    <h2 class="headline">Ini yang <span class="hl">sudah terbukti di lapangan</span> — dan apa yang membuat kami mengubah arah.</h2>
+
+    <!-- KPI tiles -->
+    <div class="row" style="margin-top:14px;gap:10px;">
+      <div class="kpi t"><div class="n"><span class="fill">__</span></div><div class="l">Mitra usaha uji coba</div></div>
+      <div class="kpi t"><div class="n"><span class="fill">__</span></div><div class="l">Transaksi surplus tercatat</div></div>
+      <div class="kpi t" style="border-top-color:var(--amber);"><div class="n" style="color:#B4740A;"><span class="fill">__</span>%</div><div class="l">Surplus terserap ★ North Star</div></div>
+      <div class="kpi t"><div class="n" style="font-size:26px;">Rp <span class="fill">__</span></div><div class="l">Nilai surplus terselamatkan</div></div>
+      <div class="kpi t"><div class="n"><span class="fill">__</span></div><div class="l">NPS mitra · konsumen</div></div>
+    </div>
+
+    <div class="row" style="margin-top:12px;">
+      <!-- growth chart -->
+      <div class="card" style="flex:.92;padding:12px 16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.04em;">SURPLUS TERSERAP / MINGGU</span><span class="chip amber" style="font-size:10px;padding:3px 9px;">ambang target · pengujian berjalan</span></div>
+        <svg width="100%" height="120" viewBox="0 0 360 120">
+          <line x1="30" y1="100" x2="352" y2="100" stroke="#DCE8DD"/>
+          <g>
+            <rect x="44"  y="78" width="34" height="22" rx="3" fill="#A5D6A7"/>
+            <rect x="98"  y="66" width="34" height="34" rx="3" fill="#66BB6A"/>
+            <rect x="152" y="52" width="34" height="48" rx="3" fill="#43A047"/>
+            <rect x="206" y="40" width="34" height="60" rx="3" fill="#2E7D32"/>
+            <rect x="260" y="26" width="34" height="74" rx="3" fill="#1B5E20"/>
+            <rect x="314" y="14" width="34" height="86" rx="3" fill="#0E3D18" fill-opacity=".92" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="4 3"/>
+          </g>
+          <g font-size="9" fill="#5E6F63" text-anchor="middle"><text x="61" y="113">M1</text><text x="115" y="113">M2</text><text x="169" y="113">M3</text><text x="223" y="113">M4</text><text x="277" y="113">M5</text><text x="331" y="113">M6▪</text></g>
+          <text x="331" y="9" font-size="8" fill="#B4740A" text-anchor="middle" font-weight="700">target</text>
+        </svg>
+        <div style="font-size:10px;color:var(--muted);">▪ Kolom bergaris = ambang lulus yang ditargetkan; batang penuh diisi data riil saat eksperimen berjalan.</div>
+      </div>
+      <!-- learning card -->
+      <div class="card" style="flex:1.08;padding:12px 16px;">
+        <div style="font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.04em;margin-bottom:8px;">📗 LEARNING CARD — pivot bernilai tertinggi</div>
+        <div style="display:flex;gap:8px;">
+          <div class="lc"><div class="lch">Hipotesis</div>Mitra ingin identitas tokonya <b>disembunyikan</b> saat menjual surplus.</div>
+          <div class="larr">→</div>
+          <div class="lc"><div class="lch">Hasil</div>Mitra justru <b>menolak</b> disembunyikan — transparansi asal dianggap penjaga reputasi.</div>
+          <div class="larr">→</div>
+          <div class="lc" style="background:var(--g100);border-color:var(--g300);"><div class="lch">Keputusan</div>Kami <b>balik arah</b>: branding toko asal dijadikan <b>fitur kepercayaan</b>.</div>
+        </div>
+        <div style="font-size:10px;color:var(--muted);margin-top:8px;">Metodologi, tanggal &amp; narasumber tiap eksperimen tersedia pada lampiran; eksperimen terjadwal ditandai <span class="fill">tanggal</span>.</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="fn">Sel <span style="border:1px dashed var(--amber);border-radius:3px;padding:0 4px;color:#B4740A;font-weight:600;">__</span> diisi angka riil sebelum submit (prinsip: kejujuran data > angka besar). Instrumen E1/E2 siap pakai. Metrik platform redistribusi surplus: <b>Devika dkk. (2026)</b>, <i>IJSMT</i> 2(5).</div><div class="foot-r"><span class="mk">FoodLink</span> · 13/15</div></div>
+  <style>.kpi.t{flex:1;text-align:center;border-top:4px solid var(--g600);padding:12px 8px;}.kpi.t .n{font-size:30px;}.kpi.t .l{font-size:10px;min-height:26px;}
+  .lc{flex:1;background:#F3F8F3;border:1px solid var(--line);border-radius:8px;padding:8px 9px;font-size:10px;line-height:1.35;color:var(--ink);}
+  .lch{font-family:'Poppins';font-weight:700;font-size:10px;color:var(--g700);margin-bottom:3px;}
+  .larr{display:flex;align-items:center;color:var(--g500);font-weight:800;font-size:14px;}</style>
+</section>
+
+<!-- ============================ SLIDE 14 — ROADMAP · GROWTH LOOP · DAMPAK · EXIT ============================ -->
+<section class="slide" id="s14">
+  <div class="pad" style="padding:44px 56px 50px;">
+    <div class="toprow"><span class="kicker"><span class="num">14</span> Roadmap · Growth Loop · Dampak · Exit</span><span class="crit">Strategi Bisnis 10%</span></div>
+    <h2 class="headline" style="font-size:24px;">Setiap mitra baru <span class="hl">menambah nilai kredit</span> bagi mitra lain — pertumbuhan FoodLink <span class="hl">menguat sendiri</span>.</h2>
+
+    <div class="row" style="margin-top:12px;">
+      <!-- growth loop -->
+      <div class="card" style="flex:.9;padding:10px 12px;">
+        <div style="font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.04em;">GROWTH LOOP (efek jaringan)</div>
+        <svg width="100%" height="190" viewBox="0 0 300 190">
+          <defs><marker id="ah" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#43A047"/></marker></defs>
+          <circle cx="150" cy="95" r="72" fill="none" stroke="#A5D6A7" stroke-width="1.4" stroke-dasharray="3 4"/>
+          <g font-size="8.5" fill="#14532B" text-anchor="middle" font-weight="600">
+            <g><circle cx="150" cy="23" r="17" fill="#E8F5E9" stroke="#43A047"/><text x="150" y="21">mitra</text><text x="150" y="30">baru</text></g>
+            <g><circle cx="212" cy="59" r="17" fill="#E8F5E9" stroke="#43A047"/><text x="212" y="57">pilihan</text><text x="212" y="66">barter↑</text></g>
+            <g><circle cx="212" cy="131" r="17" fill="#E8F5E9" stroke="#43A047"/><text x="212" y="129">nilai</text><text x="212" y="138">kredit↑</text></g>
+            <g><circle cx="150" cy="167" r="17" fill="#E8F5E9" stroke="#43A047"/><text x="150" y="165">pasokan</text><text x="150" y="174">B2C↑</text></g>
+            <g><circle cx="88" cy="131" r="17" fill="#E8F5E9" stroke="#43A047"/><text x="88" y="129">konsumen</text><text x="88" y="138">↑</text></g>
+            <g><circle cx="88" cy="59" r="18" fill="#FCE9C6" stroke="#F59E0B"/><text x="88" y="56">surplus</text><text x="88" y="65">terserap</text><text x="72" y="49" font-size="13" fill="#B4740A" font-weight="800">+</text></g>
+          </g>
+          <g fill="none" stroke="#43A047" stroke-width="1.6" marker-end="url(#ah)">
+            <path d="M167,28 A72,72 0 0,1 205,44"/><path d="M218,76 A72,72 0 0,1 218,114"/>
+            <path d="M205,146 A72,72 0 0,1 167,162"/><path d="M133,162 A72,72 0 0,1 96,147"/>
+            <path d="M82,114 A72,72 0 0,1 82,76"/><path d="M95,44 A72,72 0 0,1 133,28"/>
+          </g>
+        </svg>
+      </div>
+      <!-- roadmap timeline -->
+      <div class="col" style="flex:1.55;">
+        <div class="row">
+          <div class="ph"><div class="ph-y">Th-1 · Validasi</div><div class="ph-f">Product-market fit (DIY Yogyakarta)</div><div class="ph-b">300 mitra · Rp 324 jt</div><div class="ph-i"><span class="fill">__</span> ton surplus diselamatkan</div></div>
+          <div class="ph" style="background:var(--g600);"><div class="ph-y" style="color:#fff;">Th-2 · Densifikasi</div><div class="ph-f" style="color:#DFF0E1;">Monetisasi fase-2 (Joglosemar)</div><div class="ph-b" style="color:#fff;">1.500 mitra · Rp 1,6 M</div><div class="ph-i" style="color:#DFF0E1;">±<span class="fill">_</span> ton CO₂e dihindari</div></div>
+          <div class="ph" style="background:var(--g900);"><div class="ph-y" style="color:#fff;">Th-3 · Ekspansi</div><div class="ph-f" style="color:#DFF0E1;">Layanan data/ESG + API (Jawa)</div><div class="ph-b" style="color:#fff;">6.000 mitra · Rp 6,5 M</div><div class="ph-i" style="color:#DFF0E1;">dampak terverifikasi</div></div>
+        </div>
+        <div class="row" style="gap:8px;">
+          <div class="ex"><b>Akuisisi strategis</b><br>ekosistem food-commerce / agritech / ritel</div>
+          <div class="ex"><b>Lisensi &amp; API B2B</b><br>jual mesin kredit sirkular + pelaporan dampak</div>
+          <div class="ex"><b>Impact investment</b><br>pendanaan berbasis dampak, skala nasional</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;font-size:10.5px;color:var(--muted);">
+          <span class="sdg">SDG 2</span><span class="sdg">SDG 12.3</span><span class="sdg">SDG 13</span>
+          <span>· konversi 1 kg surplus ≈ 2,5 kg CO₂e dihindari</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot" style="bottom:14px;"><div class="fn"><b>Risiko→mitigasi:</b> keamanan pangan → SOP batas layak + label waktu · kredit menumpuk → kedaluwarsa kredit &amp; pantau velocity · kepatuhan → kredit closed-loop non-tunai. Dampak &amp; SDG: <b>Chrismanta dkk. (2026)</b>; <b>Chauhan dkk. (2021)</b>; <b>Padthar dkk. (2024)</b>.</div><div class="foot-r"><span class="mk">FoodLink</span> · 14/15</div></div>
+  <style>.ph{flex:1;background:var(--g300);border-radius:10px;padding:9px 11px;}
+  .ph-y{font-family:'Poppins';font-weight:700;font-size:11.5px;color:var(--g900);}
+  .ph-f{font-size:10px;color:var(--g800);margin:2px 0 5px;line-height:1.25;min-height:24px;}
+  .ph-b{font-size:11px;font-weight:700;color:var(--g900);}.ph-i{font-size:10px;color:var(--g800);margin-top:2px;}
+  .ex{flex:1;background:#fff;border:1px solid var(--line);border-left:3px solid var(--g600);border-radius:8px;padding:8px 10px;font-size:10px;line-height:1.3;color:var(--ink);}.ex b{color:var(--g700);font-family:'Poppins';font-size:10.5px;}
+  .sdg{background:var(--g700);color:#fff;border-radius:6px;padding:3px 8px;font-weight:700;font-size:10px;}</style>
+</section>
+
+<!-- ============================ SLIDE 15 — TIM & PENUTUP ============================ -->
+<section class="slide" id="s15">
+  <div class="pad">
+    <div class="toprow"><span class="kicker"><span class="num">15</span> Tim &amp; Penutup</span><span class="crit">Anggota 10% · Pitch Deck 20%</span></div>
+    <h2 class="headline">Tiga peran, satu tim yang lengkap: yang <span class="hl">membangun</span>, yang <span class="hl">merancang</span>, dan yang <span class="hl">menjual</span>.</h2>
+
+    <div class="row" style="margin-top:16px;">
+      <div class="tm"><div class="tm-r">HACKER · Product &amp; Tech Lead</div><div class="tm-n">Ridho Karunia Setiawan</div><div class="tm-role">Ketua Tim</div><div class="tm-d"><b>Keahlian:</b> pengembangan web/mobile, arsitektur basis data, integrasi API.<br><b>Tanggung jawab:</b> arsitektur platform &amp; <b>Credit Ledger Engine</b>.</div></div>
+      <div class="tm"><div class="tm-r">HIPSTER · UI/UX &amp; Product Design</div><div class="tm-n">Yohanes Indra Valdano</div><div class="tm-role">Anggota</div><div class="tm-d"><b>Keahlian:</b> riset pengguna, UI/UX, usability testing.<br><b>Tanggung jawab:</b> alur input surplus &lt; 30 detik, usability MVP, desain dashboard.</div></div>
+      <div class="tm"><div class="tm-r">HUSTLER · Business &amp; Growth</div><div class="tm-n">Annisa Rahmawati</div><div class="tm-role">Anggota</div><div class="tm-d"><b>Keahlian:</b> analisis bisnis, kemitraan UMKM, pemasaran digital.<br><b>Tanggung jawab:</b> akuisisi mitra, eksperimen validasi, model &amp; unit economics.</div></div>
+    </div>
+
+    <div class="row" style="margin-top:12px;align-items:stretch;">
+      <div class="card" style="flex:1.7;padding:12px 16px;display:flex;flex-direction:column;justify-content:center;">
+        <div style="font-size:11.5px;color:var(--muted);">🎓 Universitas Amikom Yogyakarta · Program studi <span class="fill">Prodi</span> · Dosen Pembimbing <span class="fill">nama &amp; gelar</span></div>
+        <div style="font-family:'Poppins';font-weight:700;font-size:15px;color:var(--g800);margin-top:8px;line-height:1.3;">FoodLink — mengubah surplus pangan menjadi nilai ekonomi, bagi usaha dan bagi masyarakat.</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px;">Komposisi <b>Hacker–Hipster–Hustler</b> lengkap · berbasis di beachhead Yogyakarta → iterasi mitra harian · MVP dibangun <b>in-house</b> tanpa ketergantungan vendor.</div>
+        <div style="font-size:11.5px;color:var(--g700);margin-top:10px;font-weight:600;">✉ awansetiawann999@students.amikom.ac.id · 🌐 foodlinkmeal.xyz</div>
+      </div>
+      <div class="card" style="flex:.55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;">
+        <svg width="72" height="72" viewBox="0 0 72 72"><rect width="72" height="72" rx="8" fill="#F3F8F3" stroke="#DCE8DD"/><g fill="#1B5E20"><rect x="12" y="12" width="16" height="16"/><rect x="44" y="12" width="16" height="16"/><rect x="12" y="44" width="16" height="16"/><rect x="34" y="34" width="6" height="6"/><rect x="46" y="40" width="6" height="6"/><rect x="40" y="52" width="6" height="6"/><rect x="52" y="48" width="6" height="6"/><rect x="18" y="18" width="4" height="4" fill="#F3F8F3"/><rect x="50" y="18" width="4" height="4" fill="#F3F8F3"/><rect x="18" y="50" width="4" height="4" fill="#F3F8F3"/></g></svg>
+        <div style="font-size:10px;color:var(--muted);text-align:center;">Pindai untuk<br>demo &amp; prototipe</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="fn">Terima kasih. FoodLink · Implementasi ekonomi sirkular untuk pengurangan food waste melalui platform digital. Situs produk &amp; prototipe: <b>foodlinkmeal.xyz</b> (2026).</div><div class="foot-r"><span class="mk">FoodLink</span> · Tim FoodLink · 15/15</div></div>
+  <style>.tm{flex:1;background:#fff;border:1px solid var(--line);border-top:4px solid var(--g600);border-radius:10px;padding:12px 14px;}
+  .tm-r{font-family:'Poppins';font-weight:700;font-size:9.5px;letter-spacing:.04em;color:#fff;background:var(--g600);border-radius:20px;padding:3px 10px;display:inline-block;}
+  .tm-n{font-family:'Poppins';font-weight:700;font-size:15px;color:var(--ink);margin-top:8px;}
+  .tm-role{font-size:10.5px;color:var(--amber);font-weight:700;margin-bottom:6px;}
+  .tm-d{font-size:10.5px;line-height:1.4;color:var(--ink);}.tm-d b{color:var(--g700);}</style>
+</section>
+
+</body>
+</html>

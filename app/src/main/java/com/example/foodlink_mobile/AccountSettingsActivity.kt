@@ -2,7 +2,6 @@ package com.example.foodlink_mobile
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -23,14 +22,13 @@ import com.example.foodlink_mobile.utils.finishSmooth
  * PERILAKU YANG DIPERTAHANKAN:
  * - Tampilkan data session lebih dulu, lalu sinkronkan dari /api/profile.
  * - Menu Edit Profil membuka EditProfileActivity.
- * - Menu Bahasa menampilkan pesan "segera tersedia".
  * - Logout menghapus session dan kembali ke layar masuk dengan
  *   FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK, sama seperti sebelumnya.
  *
  * YANG DIPERBAIKI: data tidak lagi basi setelah kembali dari Edit Profil —
  * onResume membaca ulang session (lihat catatan di AkunViewModel).
  */
-class AccountSettingsActivity : ComponentActivity() {
+class AccountSettingsActivity : ComponentActivity(), PerluLogin {
 
     private val viewModel: AkunViewModel by viewModels()
 
@@ -67,13 +65,6 @@ class AccountSettingsActivity : ComponentActivity() {
                         startActivity(
                             Intent(this@AccountSettingsActivity, EditProfileActivity::class.java)
                         )
-                    },
-                    onBahasa = {
-                        Toast.makeText(
-                            this@AccountSettingsActivity,
-                            "Pilihan bahasa segera tersedia",
-                            Toast.LENGTH_SHORT
-                        ).show()
                     },
                     onMintaKeluar = { viewModel.mintaKeluar() },
                     onBatalKeluar = { viewModel.batalKeluar() },

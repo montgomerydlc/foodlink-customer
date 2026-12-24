@@ -38,9 +38,11 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.HourglassEmpty
+import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Stars
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -75,6 +77,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.foodlink_mobile.data.DetailItem
 import com.example.foodlink_mobile.data.DetailTransaksiResponse
+import com.example.foodlink_mobile.data.StatusPesanan
+import com.example.foodlink_mobile.data.UlasanRequest
+import com.example.foodlink_mobile.ui.components.BintangRating
 import com.example.foodlink_mobile.ui.components.FoodLinkTopBar
 import com.example.foodlink_mobile.ui.components.PesanLayar
 import com.example.foodlink_mobile.ui.components.ShimmerBox
@@ -83,6 +88,7 @@ import com.example.foodlink_mobile.ui.components.StateContent
 import com.example.foodlink_mobile.ui.components.UiState
 import com.example.foodlink_mobile.ui.components.bouncyClickable
 import com.example.foodlink_mobile.ui.components.isScrolled
+import com.example.foodlink_mobile.ui.screens.detail.DetailTransaksiViewModel.Proses
 import com.example.foodlink_mobile.ui.components.shimmerBrush
 import com.example.foodlink_mobile.ui.components.slideDownExit
 import com.example.foodlink_mobile.ui.components.slideUpEnter
@@ -126,17 +132,18 @@ fun DetailTransaksiScreen(
     state: UiState<DetailTransaksiResponse>,
     hitungMundur: DetailTransaksiViewModel.HitungMundur?,
     sedangMenyegarkan: Boolean,
-    sedangCekStatus: Boolean,
-    sedangBatalkan: Boolean,
+    proses: Proses?,
     pesan: String?,
     onPesanDitampilkan: () -> Unit,
     onBack: () -> Unit,
     onMuatUlang: () -> Unit,
-    onBayarUlang: () -> Unit,
+    onBayar: () -> Unit,
     onCekStatus: () -> Unit,
     onGantiMetode: () -> Unit,
     onBatalkan: () -> Unit,
-    onSalinVa: (String) -> Unit,
+    onSalin: (label: String, isi: String) -> Unit,
+    onTelepon: (String) -> Unit,
+    onBeriUlasan: (DetailTransaksiResponse) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -211,14 +218,15 @@ fun DetailTransaksiScreen(
                 IsiDetail(
                     data = data,
                     hitungMundur = hitungMundur,
-                    sedangCekStatus = sedangCekStatus,
-                    sedangBatalkan = sedangBatalkan,
+                    proses = proses,
                     listState = listState,
-                    onBayarUlang = onBayarUlang,
+                    onBayar = onBayar,
                     onCekStatus = onCekStatus,
                     onGantiMetode = onGantiMetode,
                     onBatalkan = onBatalkan,
-                    onSalinVa = onSalinVa
+                    onSalin = onSalin,
+                    onTelepon = onTelepon,
+                    onBeriUlasan = onBeriUlasan
                 )
             }
         )
@@ -229,17 +237,16 @@ fun DetailTransaksiScreen(
 private fun IsiDetail(
     data: DetailTransaksiResponse,
     hitungMundur: DetailTransaksiViewModel.HitungMundur?,
-    sedangCekStatus: Boolean,
-    sedangBatalkan: Boolean,
+    proses: Proses?,
     listState: LazyListState,
-    onBayarUlang: () -> Unit,
+    onBayar: () -> Unit,
     onCekStatus: () -> Unit,
     onGantiMetode: () -> Unit,
     onBatalkan: () -> Unit,
-    onSalinVa: (String) -> Unit
+    onSalin: (label: String, isi: String) -> Unit,
+    onTelepon: (String) -> Unit,
+    onBeriUlasan: (DetailTransaksiResponse) -> Unit
 ) {
-    val pending = data.status == DetailTransaksiViewModel.STATUS_PENDING
-
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxWidth(),
@@ -248,23 +255,28 @@ private fun IsiDetail(
     ) {
         item(key = "status") { KartuStatus(data) }
 
-        if (pending) {
+        if (data.menungguBayar) {
             item(key = "pending") {
                 KartuPending(
                     data = data,
                     hitungMundur = hitungMundur,
-                    sedangCekStatus = sedangCekStatus,
-                    sedangBatalkan = sedangBatalkan,
-                    onBayarUlang = onBayarUlang,
+                    proses = proses,
+                    onBayar = onBayar,
                     onCekStatus = onCekStatus,
                     onGantiMetode = onGantiMetode,
                     onBatalkan = onBatalkan,
-                    onSalinVa = onSalinVa
+                    onSalin = onSalin
                 )
             }
         }
 
-        item(key = "toko") { KartuToko(data) }
+        if (data.bisaDiulas || data.ulasan != null) {
+            item(key = "ulasan") {
+                KartuUlasan(ulasan = data.ulasan, onBeriUlasan = { onBeriUlasan(data) })
+            }
+        }
+
+        item(key = "toko") { KartuToko(data, onTelepon) }
 
         item(key = "judul-item") {
             Text(
@@ -290,7 +302,7 @@ private fun IsiDetail(
 
 // ------------------------------------------------------------------- STATUS
 
-/** Warna + ikon per status. Pemetaan teks disalin persis dari updateUI() lama. */
+/** Warna + ikon per status. */
 private data class TampilanStatus(
     val teks: String,
     val warna: Color,
@@ -298,17 +310,17 @@ private data class TampilanStatus(
 )
 
 private fun tampilanStatus(status: String): TampilanStatus = when (status) {
-    "Paid", "Siap Diambil" -> TampilanStatus("PEMBAYARAN SUKSES", GreenPrimary, Icons.Rounded.CheckCircle)
-    "Selesai" -> TampilanStatus("SELESAI", GreenPrimary, Icons.Rounded.CheckCircle)
-    "Pending" -> TampilanStatus("MENUNGGU PEMBAYARAN", WarningAmber, Icons.Rounded.HourglassEmpty)
-    "Batal" -> TampilanStatus("DIBATALKAN", ErrorRed, Icons.Rounded.Cancel)
+    StatusPesanan.PAID, StatusPesanan.SIAP_DIAMBIL ->
+        TampilanStatus("PEMBAYARAN SUKSES", GreenPrimary, Icons.Rounded.CheckCircle)
+    StatusPesanan.SELESAI -> TampilanStatus("SELESAI", GreenPrimary, Icons.Rounded.CheckCircle)
+    StatusPesanan.PENDING -> TampilanStatus("MENUNGGU PEMBAYARAN", WarningAmber, Icons.Rounded.HourglassEmpty)
+    StatusPesanan.BATAL -> TampilanStatus("DIBATALKAN", ErrorRed, Icons.Rounded.Cancel)
     else -> TampilanStatus(status.uppercase(), Color(0xFF757575), Icons.Rounded.AccessTime)
 }
 
 @Composable
 private fun KartuStatus(data: DetailTransaksiResponse) {
     val tampilan = tampilanStatus(data.status)
-    val pending = data.status == DetailTransaksiViewModel.STATUS_PENDING
 
     // Warna dianimasikan: saat pembayaran terverifikasi dan layar disegarkan,
     // oranye berubah menjadi hijau secara bertahap. Perubahan warna yang
@@ -358,49 +370,96 @@ private fun KartuStatus(data: DetailTransaksiResponse) {
             Spacer(Modifier.height(4.dp))
 
             Text(
-                text = data.tanggal,
+                text = data.tanggal.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "ID: ${data.kodeTransaksi}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(Modifier.height(16.dp))
 
-            if (pending) {
-                Text(
-                    text = "Transaksi Anda belum lunas, silakan lunasi terlebih dahulu",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ErrorRed,
-                    textAlign = TextAlign.Center
+            when (data.status) {
+                StatusPesanan.PENDING -> KeteranganStatus(
+                    "Transaksi Anda belum lunas, silakan lunasi terlebih dahulu", ErrorRed
                 )
-            } else {
-                // Kode transaksi adalah yang ditunjukkan ke kasir, jadi ia harus
-                // menjadi elemen paling menonjol di layar.
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = data.kodeTransaksi,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.sp,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 14.dp)
-                    )
-                }
 
-                Spacer(Modifier.height(8.dp))
-
-                Text(
-                    text = "Tunjukkan kode ini ke kasir",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                StatusPesanan.BATAL -> KeteranganStatus(
+                    data.alasanBatal ?: "Pesanan ini sudah dibatalkan."
                 )
+
+                StatusPesanan.SELESAI -> KeteranganStatus(
+                    if (data.waktuDiambil == null) "Pesanan sudah diambil."
+                    else "Diambil pada ${Formatters.dateTime(data.waktuDiambil, "d MMM yyyy, HH.mm")}"
+                )
+
+                else -> KodeAmbil(data)
             }
+        }
+    }
+}
+
+@Composable
+private fun KeteranganStatus(teks: String, warna: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(
+        text = teks,
+        style = MaterialTheme.typography.bodyMedium,
+        color = warna,
+        textAlign = TextAlign.Center
+    )
+}
+
+/**
+ * Kode yang ditunjukkan ke kasir, elemen paling menonjol di layar. Hanya untuk pesanan yang sudah
+ * lunas dan belum diambil: server memang belum mengirim kodenya sebelum itu.
+ */
+@Composable
+private fun KodeAmbil(data: DetailTransaksiResponse) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = data.kodeAmbil ?: data.kodeTransaksi,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 2.sp,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 14.dp)
+        )
+    }
+
+    Spacer(Modifier.height(8.dp))
+
+    Text(
+        text = "Tunjukkan kode ini ke kasir",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+    Formatters.waktuAmbil(data.waktuAmbilMulai, data.waktuAmbilSelesai)?.let { waktu ->
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Rounded.AccessTime,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = "Ambil $waktu",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }
@@ -411,44 +470,50 @@ private fun KartuStatus(data: DetailTransaksiResponse) {
 private fun KartuPending(
     data: DetailTransaksiResponse,
     hitungMundur: DetailTransaksiViewModel.HitungMundur?,
-    sedangCekStatus: Boolean,
-    sedangBatalkan: Boolean,
-    onBayarUlang: () -> Unit,
+    proses: Proses?,
+    onBayar: () -> Unit,
     onCekStatus: () -> Unit,
     onGantiMetode: () -> Unit,
     onBatalkan: () -> Unit,
-    onSalinVa: (String) -> Unit
+    onSalin: (label: String, isi: String) -> Unit
 ) {
+    val masihBisaDibayar = hitungMundur?.habis != true
+    val sedangCekStatus = proses == Proses.CEK_STATUS
+    val sedangBatalkan = proses == Proses.MEMBATALKAN
+
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = WarningAmber.copy(alpha = 0.08f),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
-            PenghitungWaktu(hitungMundur)
+            PenghitungWaktu(hitungMundur, data.batasBayar)
 
-            if (!data.vaNumber.isNullOrEmpty()) {
+            if (masihBisaDibayar && !data.vaNumber.isNullOrEmpty()) {
                 Spacer(Modifier.height(16.dp))
                 Text(
                     text = "Metode: ${DetailTransaksiViewModel.labelMetode(data)}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium
                 )
+                data.kodeBiller?.let { kode ->
+                    Spacer(Modifier.height(10.dp))
+                    BarisNomor("Kode Perusahaan", kode, onSalin)
+                }
                 Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "Nomor Virtual Account / Kode Bayar:",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                BarisNomor(
+                    label = if (data.kodeBiller == null) "Nomor Virtual Account / Kode Bayar" else "Nomor Tagihan",
+                    nomor = data.vaNumber,
+                    onSalin = onSalin
                 )
-                Spacer(Modifier.height(6.dp))
-                BarisNomorVa(nomor = data.vaNumber, onSalin = { onSalinVa(data.vaNumber) })
             }
 
             Spacer(Modifier.height(18.dp))
 
-            if (!data.snapToken.isNullOrEmpty()) {
+            if (masihBisaDibayar && data.tagihan != null) {
                 Button(
-                    onClick = onBayarUlang,
+                    onClick = onBayar,
+                    enabled = proses == null,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -462,16 +527,19 @@ private fun KartuPending(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = onGantiMetode,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Ganti Metode", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (masihBisaDibayar) {
+                    OutlinedButton(
+                        onClick = onGantiMetode,
+                        enabled = proses == null,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Ganti Metode", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 OutlinedButton(
                     onClick = onCekStatus,
-                    enabled = !sedangCekStatus,
+                    enabled = proses == null,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(1f)
                 ) {
@@ -497,7 +565,7 @@ private fun KartuPending(
 
             TextButton(
                 onClick = onBatalkan,
-                enabled = !sedangBatalkan,
+                enabled = proses == null && data.bisaDibatalkan,
                 colors = ButtonDefaults.textButtonColors(contentColor = ErrorRed),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -523,7 +591,7 @@ private fun KartuPending(
  * keterbacaan; di sini gerakan MENYAMPAIKAN sesuatu, bukan sekadar hiasan.
  */
 @Composable
-private fun PenghitungWaktu(hitungMundur: DetailTransaksiViewModel.HitungMundur?) {
+private fun PenghitungWaktu(hitungMundur: DetailTransaksiViewModel.HitungMundur?, batasBayar: String?) {
     if (hitungMundur == null) return
 
     val warna by animateColorAsState(
@@ -553,12 +621,16 @@ private fun PenghitungWaktu(hitungMundur: DetailTransaksiViewModel.HitungMundur?
         Spacer(Modifier.width(10.dp))
         Column {
             Text(
-                text = if (hitungMundur.habis) "Waktu pembayaran" else "Bayar sebelum",
+                text = when {
+                    hitungMundur.habis -> "Pesanan ini akan dibatalkan otomatis"
+                    batasBayar != null -> "Bayar sebelum $batasBayar WIB"
+                    else -> "Sisa waktu pembayaran"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = hitungMundur.teks,
+                text = if (hitungMundur.habis) "Waktu pembayaran habis" else hitungMundur.teks,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = warna,
@@ -575,7 +647,13 @@ private fun PenghitungWaktu(hitungMundur: DetailTransaksiViewModel.HitungMundur?
 }
 
 @Composable
-private fun BarisNomorVa(nomor: String, onSalin: () -> Unit) {
+private fun BarisNomor(label: String, nomor: String, onSalin: (label: String, isi: String) -> Unit) {
+    Text(
+        text = "$label:",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Spacer(Modifier.height(6.dp))
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -596,12 +674,12 @@ private fun BarisNomorVa(nomor: String, onSalin: () -> Unit) {
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .bouncyClickable(haptic = true, onClick = onSalin),
+                    .bouncyClickable(haptic = true, onClick = { onSalin(label, nomor) }),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.ContentCopy,
-                    contentDescription = "Salin nomor",
+                    contentDescription = "Salin $label",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
                 )
@@ -613,7 +691,7 @@ private fun BarisNomorVa(nomor: String, onSalin: () -> Unit) {
 // --------------------------------------------------------------------- TOKO
 
 @Composable
-private fun KartuToko(data: DetailTransaksiResponse) {
+private fun KartuToko(data: DetailTransaksiResponse, onTelepon: (String) -> Unit) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -641,19 +719,78 @@ private fun KartuToko(data: DetailTransaksiResponse) {
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = data.mitraNama,
+                    text = data.mitraNama ?: "Toko",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = data.alamatMitra,
+                    text = data.alamatMitra ?: "-",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            if (!data.teleponMitra.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .bouncyClickable(onClick = { onTelepon(data.teleponMitra) }),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Phone,
+                        contentDescription = "Telepon toko",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------- ULASAN
+
+@Composable
+private fun KartuUlasan(ulasan: UlasanRequest?, onBeriUlasan: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Text(
+                text = if (ulasan == null) "Bagaimana pesanan Anda?" else "Ulasan Anda",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(10.dp))
+
+            if (ulasan == null) {
+                Button(
+                    onClick = onBeriUlasan,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Beri Ulasan", fontWeight = FontWeight.SemiBold)
+                }
+            } else {
+                BintangRating(rating = ulasan.rating, ukuran = 20.dp)
+                if (!ulasan.komentar.isNullOrBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = ulasan.komentar,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
@@ -701,7 +838,7 @@ private fun BarisItem(item: DetailItem) {
             Spacer(Modifier.width(8.dp))
 
             Text(
-                text = Formatters.rupiah(item.harga * item.qty),
+                text = Formatters.rupiah(item.subtotal),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -728,6 +865,12 @@ private fun KartuRincianBiaya(data: DetailTransaksiResponse) {
             Spacer(Modifier.height(12.dp))
 
             BarisBiaya("Total Produk", data.rincianBiaya.totalProduk)
+            if (data.rincianBiaya.potonganVoucher > 0) {
+                BarisBiaya(
+                    label = listOfNotNull("Voucher", data.rincianBiaya.kodeVoucher).joinToString(" "),
+                    nilai = -data.rincianBiaya.potonganVoucher
+                )
+            }
             BarisBiaya("PPN", data.rincianBiaya.biayaPpn)
             BarisBiaya("Biaya Layanan", data.rincianBiaya.biayaLayanan)
 
@@ -770,7 +913,7 @@ private fun KartuRincianBiaya(data: DetailTransaksiResponse) {
             Spacer(Modifier.height(10.dp))
 
             Text(
-                text = "Metode: ${data.metodePembayaran ?: "Poin"}",
+                text = "Metode: ${DetailTransaksiViewModel.labelMetode(data)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

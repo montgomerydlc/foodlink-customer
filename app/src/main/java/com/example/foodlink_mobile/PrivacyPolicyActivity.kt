@@ -12,10 +12,6 @@ import com.example.foodlink_mobile.utils.finishSmooth
  * Privasi & Keamanan — sekarang Compose.
  *
  * MENGGANTIKAN: activity_privacy_policy.xml.
- *
- * PERILAKU DIPERTAHANKAN: tombol kembali dan "Selesaikan & Setuju" sama-sama
- * menutup layar, persis seperti sebelumnya (versi lama menyisakan komentar
- * "Logika simpan persetujuan jika diperlukan" — tidak ada logika yang hilang).
  */
 class PrivacyPolicyActivity : ComponentActivity() {
 
@@ -25,10 +21,7 @@ class PrivacyPolicyActivity : ComponentActivity() {
 
         setContent {
             FoodLinkTheme {
-                PrivacyPolicyScreen(
-                    onKembali = { finishSmooth() },
-                    onSetuju = { finishSmooth() }
-                )
+                PrivacyPolicyScreen(onKembali = { finishSmooth() })
             }
         }
     }

@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Card
@@ -66,6 +69,7 @@ import com.example.foodlink_mobile.utils.Formatters
  * 3. Glide dengan placeholder ic_launcher_foreground: ikon aplikasi tampil sebagai
  *    placeholder foto makanan, lalu berganti mendadak tanpa crossfade.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProdukCard(
     produk: Produk,
@@ -147,26 +151,46 @@ fun ProdukCard(
 
                 Spacer(Modifier.height(8.dp))
 
-                Row(verticalAlignment = Alignment.Bottom) {
+                // Harga lama turun ke baris berikutnya bila tidak muat, bukan terpotong di tengah angka.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = Formatters.rupiah(produk.hargaDiskon),
+                        text = if (produk.harga == 0) "Gratis" else Formatters.rupiah(produk.harga),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    if (produk.hargaNormal > produk.hargaDiskon) {
-                        Spacer(Modifier.width(6.dp))
+                    if (produk.hargaNormal > produk.harga) {
                         Text(
                             text = Formatters.rupiah(produk.hargaNormal),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textDecoration = TextDecoration.LineThrough,
-                            modifier = Modifier.padding(bottom = 2.dp)
+                            maxLines = 1,
+                            modifier = Modifier.align(Alignment.Bottom).padding(bottom = 2.dp)
                         )
                     }
                 }
 
                 Spacer(Modifier.height(6.dp))
+
+                Formatters.waktuAmbil(produk.waktuAmbilMulai, produk.waktuAmbilSelesai)?.let { waktu ->
+                    Row {
+                        Icon(
+                            imageVector = Icons.Rounded.AccessTime,
+                            contentDescription = "Waktu pengambilan",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .padding(top = 2.dp)
+                                .size(12.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = waktu,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
 
                 Text(
                     text = Formatters.expiry(produk.waktuKadaluarsa),

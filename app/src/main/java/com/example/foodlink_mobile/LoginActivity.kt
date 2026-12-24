@@ -26,6 +26,13 @@ class LoginActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        // Ikon aplikasi diketuk saat aplikasinya masih terbuka, misalnya sepulang dari halaman bayar
+        // di browser. Android menaruh layar ini di atas layar terakhir, jadi cukup ditutup lagi.
+        if (!isTaskRoot && intent.action == Intent.ACTION_MAIN) {
+            finish()
+            return
+        }
+
         if (SessionManager(this).isLogin()) {
             startActivity(Intent(this, DashboardActivity::class.java))
             finish()
@@ -36,7 +43,8 @@ class LoginActivity : ComponentActivity() {
             FoodLinkTheme {
                 WelcomeScreen(
                     onMasuk = { startActivity(Intent(this, LoginActivity2::class.java)) },
-                    onDaftar = { startActivity(Intent(this, RegisterActivity::class.java)) }
+                    onDaftar = { startActivity(Intent(this, RegisterActivity::class.java)) },
+                    onBantuan = { startActivity(Intent(this, CustomerServiceActivity::class.java)) }
                 )
             }
         }

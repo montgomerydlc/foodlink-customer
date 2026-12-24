@@ -1,0 +1,13 @@
+{
+  "message": "Checkout berhasil",
+  "transaksi_id": "FL-1798056910-WSDAUT",
+  "kode_transaksi": "FL-1798056910-WSDAUT",
+  "status": "Paid",
+  "total_bayar": 0,
+  "snap_token": null,
+  "redirect_url": null,
+  "batas_bayar": null,
+  "batas_bayar_waktu": null,
+  "sisa_detik": null,
+  "midtrans": null
+}

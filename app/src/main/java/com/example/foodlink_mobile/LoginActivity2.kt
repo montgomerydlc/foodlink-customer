@@ -1,5 +1,6 @@
 package com.example.foodlink_mobile
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -23,7 +24,6 @@ import com.example.foodlink_mobile.utils.SessionManager
  * - Pengecekan sesi di awal (user yang sudah login langsung ke Dashboard).
  * - Setelah login sukses: Dashboard dengan FLAG_ACTIVITY_NEW_TASK |
  *   FLAG_ACTIVITY_CLEAR_TASK, persis seperti sebelumnya.
- * - Session disimpan dengan field yang sama (lihat AuthViewModel.kirimMasuk).
  *
  * YANG HILANG DENGAN SENGAJA: LoadingDialog yang memblokir seluruh layar.
  */
@@ -36,9 +36,12 @@ class LoginActivity2 : ComponentActivity() {
         enableEdgeToEdge()
 
         if (SessionManager(this).isLogin()) {
-            startActivity(Intent(this, DashboardActivity::class.java))
-            finish()
+            startActivity(DashboardActivity.intentSetelahMasuk(this))
             return
+        }
+
+        if (savedInstanceState == null) {
+            intent.getStringExtra(EXTRA_PESAN)?.let { viewModel.tampilkanGalat(it) }
         }
 
         setContent {
@@ -46,34 +49,36 @@ class LoginActivity2 : ComponentActivity() {
                 val form by viewModel.masuk.collectAsStateWithLifecycle()
                 val sedangProses by viewModel.sedangProses.collectAsStateWithLifecycle()
                 val galat by viewModel.galat.collectAsStateWithLifecycle()
-                val pesan by viewModel.pesan.collectAsStateWithLifecycle()
-                val aksi by viewModel.aksi.collectAsStateWithLifecycle()
+                val sudahMasuk by viewModel.sudahMasuk.collectAsStateWithLifecycle()
 
-                LaunchedEffect(aksi) {
-                    if (aksi is AuthViewModel.Aksi.KeDashboard) {
-                        viewModel.aksiSelesai()
-                        val intent = Intent(this@LoginActivity2, DashboardActivity::class.java)
-                        intent.flags =
-                            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                        startActivity(intent)
-                        finish()
-                    }
+                LaunchedEffect(sudahMasuk) {
+                    if (sudahMasuk) startActivity(DashboardActivity.intentSetelahMasuk(this@LoginActivity2))
                 }
 
                 LoginScreen(
                     form = form,
                     sedangProses = sedangProses,
                     galat = galat,
-                    pesan = pesan,
-                    onPesanDitampilkan = { viewModel.pesanDitampilkan() },
                     onEmailBerubah = { viewModel.ubahEmailMasuk(it) },
                     onPasswordBerubah = { viewModel.ubahPasswordMasuk(it) },
                     onMasuk = { viewModel.kirimMasuk() },
-                    onKeDaftar = {
-                        startActivity(Intent(this@LoginActivity2, RegisterActivity::class.java))
-                    }
+                    onLupaSandi = { buka(LupaSandiActivity::class.java) },
+                    onKeDaftar = { buka(RegisterActivity::class.java) },
+                    onBantuan = { buka(CustomerServiceActivity::class.java) }
                 )
             }
         }
+    }
+
+    private fun buka(target: Class<*>) = startActivity(Intent(this, target))
+
+    companion object {
+        private const val EXTRA_PESAN = "PESAN"
+
+        /** Kembali ke halaman masuk dari layar mana pun, dengan alasannya. */
+        fun intentMasukUlang(context: Context, pesan: String): Intent =
+            Intent(context, LoginActivity2::class.java)
+                .putExtra(EXTRA_PESAN, pesan)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 }

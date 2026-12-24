@@ -23,11 +23,13 @@ import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,10 +37,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.foodlink_mobile.data.StatusPesanan
 import com.example.foodlink_mobile.data.Transaksi
+import com.example.foodlink_mobile.ui.components.IsiDaftar
 import com.example.foodlink_mobile.ui.components.ShimmerBox
 import com.example.foodlink_mobile.ui.components.StateContent
 import com.example.foodlink_mobile.ui.components.UiState
+import com.example.foodlink_mobile.ui.components.barisMuatLagi
 import com.example.foodlink_mobile.ui.components.bouncyClickable
 import com.example.foodlink_mobile.ui.components.shimmerBrush
 import com.example.foodlink_mobile.utils.Formatters
@@ -64,10 +69,13 @@ import com.example.foodlink_mobile.utils.Formatters
  * - Skeleton shimmer berbentuk seperti kartu transaksi, jadi layout tidak melompat
  *   saat data tiba.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
-    state: UiState<List<Transaksi>>,
-    onRetry: () -> Unit,
+    state: UiState<IsiDaftar<Transaksi>>,
+    sedangMenyegarkan: Boolean,
+    onSegarkan: () -> Unit,
+    onMuatLagi: () -> Unit,
     onItemClick: (Transaksi) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -92,45 +100,52 @@ fun HistoryScreen(
             )
         }
 
-        StateContent(
-            state = state,
-            modifier = Modifier.fillMaxSize(),
-            loading = { HistorySkeleton() },
-            error = { msg -> PesanKosong(Icons.Rounded.CloudOff, msg, onRetry) },
-            empty = {
-                PesanKosong(
-                    Icons.AutoMirrored.Rounded.ReceiptLong,
-                    "Belum ada transaksi. Yuk mulai selamatkan makanan!",
-                    onRetry
-                )
-            }
-        ) { list ->
-            // rememberLazyListState menyimpan posisi scroll lewat rememberSaveable
-            // di dalamnya, jadi berpindah tab dan kembali TIDAK mengembalikan
-            // user ke puncak list — keluhan langsung dari perilaku lama.
-            val listState = rememberLazyListState()
-
-            LazyColumn(
-                state = listState,
+        PullToRefreshBox(
+            isRefreshing = sedangMenyegarkan,
+            onRefresh = onSegarkan,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            StateContent(
+                state = state,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(
-                    items = list,
-                    // Key stabil: inti dari animasi list yang benar. Tanpa key,
-                    // Compose mencocokkan item berdasarkan posisi, sehingga
-                    // penghapusan di tengah membuat seluruh list di bawahnya
-                    // dianggap berubah.
-                    key = { it.kodeTransaksi }
-                ) { trx ->
-                    TransaksiCard(
-                        trx = trx,
-                        onClick = { onItemClick(trx) },
-                        // animateItem menganimasikan penempatan, kemunculan, dan
-                        // penghilangan item secara otomatis.
-                        modifier = Modifier.animateItem()
+                loading = { HistorySkeleton() },
+                error = { msg -> PesanKosong(Icons.Rounded.CloudOff, msg, onSegarkan) },
+                empty = {
+                    PesanKosong(
+                        Icons.AutoMirrored.Rounded.ReceiptLong,
+                        "Belum ada transaksi. Yuk mulai selamatkan makanan!",
+                        onSegarkan
                     )
+                }
+            ) { isi ->
+                // rememberLazyListState menyimpan posisi scroll lewat rememberSaveable
+                // di dalamnya, jadi berpindah tab dan kembali TIDAK mengembalikan
+                // user ke puncak list — keluhan langsung dari perilaku lama.
+                val listState = rememberLazyListState()
+
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(
+                        items = isi.daftar,
+                        // Key stabil: inti dari animasi list yang benar. Tanpa key,
+                        // Compose mencocokkan item berdasarkan posisi, sehingga
+                        // penghapusan di tengah membuat seluruh list di bawahnya
+                        // dianggap berubah.
+                        key = { it.kodeTransaksi }
+                    ) { trx ->
+                        TransaksiCard(
+                            trx = trx,
+                            onClick = { onItemClick(trx) },
+                            // animateItem menganimasikan penempatan, kemunculan, dan
+                            // penghilangan item secara otomatis.
+                            modifier = Modifier.animateItem()
+                        )
+                    }
+                    barisMuatLagi(isi, onMuatLagi)
                 }
             }
         }
@@ -154,7 +169,7 @@ private fun TransaksiCard(
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = trx.namaToko,
+                    text = trx.namaToko ?: "Toko",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -162,7 +177,7 @@ private fun TransaksiCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                StatusChip(status = trx.status)
+                StatusChip(status = trx.statusPesanan)
             }
 
             Spacer(Modifier.height(6.dp))
@@ -188,7 +203,7 @@ private fun TransaksiCard(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = Formatters.dateReadable(trx.tanggal),
+                    text = Formatters.dateTime(trx.waktu, "d MMM yyyy, HH.mm"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
@@ -204,35 +219,15 @@ private fun TransaksiCard(
     }
 }
 
-/**
- * Chip status.
- *
- * Pemetaan status -> label & warna dipertahankan PERSIS seperti HistoryAdapter.kt:56-98,
- * termasuk penerjemahan yang sudah dipikirkan matang di sana: "PAID" ditampilkan
- * sebagai "MENUNGGU KONFIRMASI" (sudah dibayar, mitra belum menyetujui) dan
- * "SUKSES" sebagai "LUNAS". Mengubah label ini akan mengubah arti bagi user,
- * jadi hanya bentuk visualnya yang dirapikan — chip bersudut membulat alih-alih
- * setBackgroundColor persegi tanpa padding.
- */
 @Composable
-private fun StatusChip(status: String) {
-    val (label, warna) = when (status.uppercase()) {
-        "PENDING", "UNPAID", "BELUM BAYAR" ->
-            "BELUM DIBAYAR" to (Color(0xFFFFE0B2) to Color(0xFFF57C00))
-
-        "PAID", "MENUNGGU" ->
-            "MENUNGGU KONFIRMASI" to (Color(0xFFFFF9C4) to Color(0xFFF9A825))
-
-        "DIPROSES", "PROSES", "DIKEMAS", "ON_PROCESS" ->
-            "DIPROSES" to (Color(0xFFBBDEFB) to Color(0xFF1976D2))
-
-        "SUKSES", "SELESAI", "FINISHED", "COMPLETED" ->
-            "LUNAS" to (Color(0xFFC8E6C9) to Color(0xFF388E3C))
-
-        "GAGAL", "BATAL", "CANCELED", "DIBATALKAN" ->
-            "DIBATALKAN" to (Color(0xFFFFCDD2) to Color(0xFFD32F2F))
-
-        else -> status.uppercase() to (Color(0xFFE0E0E0) to Color(0xFF616161))
+private fun StatusChip(status: String?) {
+    val (label, warna) = when (status) {
+        StatusPesanan.PENDING -> "BELUM DIBAYAR" to (Color(0xFFFFE0B2) to Color(0xFFF57C00))
+        StatusPesanan.PAID -> "SUDAH DIBAYAR" to (Color(0xFFBBDEFB) to Color(0xFF1976D2))
+        StatusPesanan.SIAP_DIAMBIL -> "SIAP DIAMBIL" to (Color(0xFFBBDEFB) to Color(0xFF1976D2))
+        StatusPesanan.SELESAI -> "SELESAI" to (Color(0xFFC8E6C9) to Color(0xFF388E3C))
+        StatusPesanan.BATAL -> "DIBATALKAN" to (Color(0xFFFFCDD2) to Color(0xFFD32F2F))
+        else -> status.orEmpty().uppercase() to (Color(0xFFE0E0E0) to Color(0xFF616161))
     }
     val (bg, fg) = warna
 

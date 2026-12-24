@@ -1,0 +1,53 @@
+[
+  {
+    "produk_id": 4,
+    "nama_produk": "Kopi Susu \"Aren\"",
+    "deskripsi": "Masih segar.",
+    "harga_normal": 20000,
+    "harga_diskon": 10000,
+    "harga_jual": 10000,
+    "tipe_penawaran": "Jual-Cepat",
+    "stok_tersisa": 10,
+    "foto_produk": null,
+    "waktu_kadaluarsa": "2026-12-27 02:24:32",
+    "waktu_ambil_mulai": "2026-12-24 01:24:32",
+    "waktu_ambil_selesai": "2026-12-26 02:24:32",
+    "nama_toko": "Kedai D'Kopi",
+    "mitra_id": 2,
+    "created_at": "2026-12-24 02:24:32"
+  },
+  {
+    "produk_id": 2,
+    "nama_produk": "Salad Buah",
+    "deskripsi": "Produk contoh.",
+    "harga_normal": 18000,
+    "harga_diskon": 15000,
+    "harga_jual": 15000,
+    "tipe_penawaran": "Jual-Cepat",
+    "stok_tersisa": 19,
+    "foto_produk": null,
+    "waktu_kadaluarsa": "2026-12-27 23:59:59",
+    "waktu_ambil_mulai": "2026-12-24 08:00:00",
+    "waktu_ambil_selesai": "2026-12-26 21:00:00",
+    "nama_toko": "Dapur Contoh",
+    "mitra_id": 1,
+    "created_at": "2026-12-24 02:21:39"
+  },
+  {
+    "produk_id": 1,
+    "nama_produk": "Roti Tawar Gandum",
+    "deskripsi": "Produk contoh.",
+    "harga_normal": 20000,
+    "harga_diskon": 12000,
+    "harga_jual": 12000,
+    "tipe_penawaran": "Jual-Cepat",
+    "stok_tersisa": 11,
+    "foto_produk": null,
+    "waktu_kadaluarsa": "2026-12-27 23:59:59",
+    "waktu_ambil_mulai": "2026-12-24 08:00:00",
+    "waktu_ambil_selesai": "2026-12-26 21:00:00",
+    "nama_toko": "Dapur Contoh",
+    "mitra_id": 1,
+    "created_at": "2026-12-24 02:21:39"
+  }
+]

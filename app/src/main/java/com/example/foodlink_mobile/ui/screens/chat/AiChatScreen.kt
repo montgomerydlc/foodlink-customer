@@ -61,7 +61,10 @@ import com.example.foodlink_mobile.data.ChatMessage
 import com.example.foodlink_mobile.ui.components.FoodLinkTopBar
 import com.example.foodlink_mobile.ui.components.bouncyClickable
 import com.example.foodlink_mobile.ui.theme.Motion
+import com.example.foodlink_mobile.utils.Formatters
 import io.noties.markwon.Markwon
+import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
+import io.noties.markwon.ext.tables.TablePlugin
 
 /**
  * LAYAR AI CHAT — pengganti activity_ai_chat.xml + ChatAdapter + 2 layout item.
@@ -92,6 +95,7 @@ fun AiChatScreen(
     pesan: List<ChatMessage>,
     draf: String,
     sedangMengetik: Boolean,
+    sisaPesan: Int?,
     onDrafBerubah: (String) -> Unit,
     onKirim: () -> Unit,
     onKembali: () -> Unit,
@@ -113,13 +117,13 @@ fun AiChatScreen(
             FoodLinkTopBar(
                 title = "FoodLink AI Assistant",
                 onBackClick = onKembali,
-                actions = { IndikatorOnline() }
+                actions = { if (sisaPesan != null) SisaPesan(sisaPesan) }
             )
         },
         bottomBar = {
             BilahMasukan(
                 draf = draf,
-                bisaKirim = draf.isNotBlank() && !sedangMengetik,
+                bisaKirim = draf.isNotBlank() && !sedangMengetik && draf.trim().length <= AiChatViewModel.MAKS_KARAKTER,
                 onDrafBerubah = onDrafBerubah,
                 onKirim = onKirim
             )
@@ -156,42 +160,15 @@ fun AiChatScreen(
     }
 }
 
-/**
- * Titik hijau + "Online" di kanan bilah atas.
- *
- * Denyutnya lambat (1,6 detik) dan hanya mengubah alpha lewat graphicsLayer —
- * tidak menyentuh fase ukur maupun tata letak, jadi biayanya praktis nol.
- */
+/** Jatah pesan hari ini, di kanan bilah atas. */
 @Composable
-private fun IndikatorOnline() {
-    val transisi = rememberInfiniteTransition(label = "nafasOnline")
-    val kilau by transisi.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1600, easing = Motion.Standard),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "alphaTitik"
-    )
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+private fun SisaPesan(sisa: Int) {
+    Text(
+        text = "Sisa $sisa pesan",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(end = 12.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .graphicsLayer { alpha = kilau }
-                .background(MaterialTheme.colorScheme.primary, CircleShape)
-        )
-        Spacer(Modifier.size(6.dp))
-        Text(
-            text = "Online",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    )
 }
 
 /**
@@ -281,16 +258,24 @@ private fun GelembungPesan(pesan: ChatMessage) {
  * `remember(context)` memastikan instance Markwon dibuat sekali, bukan tiap
  * recomposition. Markwon.create() memuat plugin dan parser — mahal untuk
  * dipanggil di setiap frame.
+ *
+ * Lebarnya selalu penuh: Markwon mengukur kolom tabel dari lebar TextView, jadi pada TextView
+ * yang selebar isinya, tabelnya ikut menciut.
  */
 @Composable
 private fun TeksMarkdown(markdown: String, warna: Color, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val markwon = remember(context) { Markwon.create(context) }
+    val markwon = remember(context) {
+        Markwon.builder(context)
+            .usePlugin(TablePlugin.create(context))
+            .usePlugin(StrikethroughPlugin.create())
+            .build()
+    }
     val warnaArgb = warna.toArgb()
     val warnaTautan = MaterialTheme.colorScheme.primary.toArgb()
 
     AndroidView(
-        modifier = modifier,
+        modifier = modifier.fillMaxWidth(),
         factory = { ctx ->
             TextView(ctx).apply {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
@@ -400,6 +385,8 @@ private fun BilahMasukan(
         label = "warnaIkonKirim"
     )
 
+    val terlaluPanjang = draf.trim().length > AiChatViewModel.MAKS_KARAKTER
+
     Surface(
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 8.dp
@@ -415,6 +402,15 @@ private fun BilahMasukan(
                 value = draf,
                 onValueChange = onDrafBerubah,
                 placeholder = { Text("Tanya sesuatu ke AI...") },
+                isError = terlaluPanjang,
+                supportingText = if (terlaluPanjang) {
+                    {
+                        Text(
+                            "Terlalu panjang: ${Formatters.number(draf.trim().length)} dari maksimal " +
+                                "${Formatters.number(AiChatViewModel.MAKS_KARAKTER)} karakter"
+                        )
+                    }
+                } else null,
                 maxLines = 4,
                 shape = RoundedCornerShape(24.dp),
                 colors = OutlinedTextFieldDefaults.colors(

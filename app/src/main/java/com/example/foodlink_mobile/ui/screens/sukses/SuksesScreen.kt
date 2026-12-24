@@ -84,6 +84,7 @@ fun SuksesScreen(
     total: Int,
     kodeTransaksi: String,
     tanggal: String,
+    onLihatPesanan: () -> Unit,
     onKembali: () -> Unit,
     onBagikan: () -> Unit,
     modifier: Modifier = Modifier
@@ -135,7 +136,7 @@ fun SuksesScreen(
             AnimatedVisibility(visible = tampilNominal, enter = slideUpEnter) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "Pembayaran Berhasil",
+                        text = if (total > 0) "Pembayaran Berhasil" else "Pesanan Berhasil",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
@@ -166,13 +167,23 @@ fun SuksesScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Button(
+                        onClick = onLihatPesanan,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    ) {
+                        Text("Lihat Kode Pengambilan", fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
                         onClick = onKembali,
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp)
                     ) {
-                        Text("Kembali ke Beranda", fontWeight = FontWeight.SemiBold)
+                        Text("Kembali ke Beranda")
                     }
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(

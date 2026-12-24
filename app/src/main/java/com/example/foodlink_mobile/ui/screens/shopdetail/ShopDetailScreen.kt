@@ -21,7 +21,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.ShoppingCart
+import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -67,7 +69,8 @@ fun ShopDetailScreen(
     namaToko: String,
     viewModel: ShopDetailViewModel,
     onBack: () -> Unit,
-    onCheckout: (List<Produk>, List<Int>, Int) -> Unit,
+    onLihatUlasan: () -> Unit,
+    onCheckout: (List<Pair<Produk, Int>>) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val produk by viewModel.produk.collectAsStateWithLifecycle()
@@ -96,7 +99,12 @@ fun ShopDetailScreen(
             FoodLinkTopBar(
                 title = namaToko,
                 onBackClick = onBack,
-                scrolled = gridState.isScrolled()
+                scrolled = gridState.isScrolled(),
+                actions = {
+                    IconButton(onClick = onLihatUlasan) {
+                        Icon(Icons.Rounded.StarOutline, contentDescription = "Lihat ulasan toko")
+                    }
+                }
             )
         },
         snackbarHost = {
@@ -112,14 +120,7 @@ fun ShopDetailScreen(
                     totalItem = totalItem,
                     totalHarga = totalHarga,
                     ringkasan = viewModel.isiKeranjang().joinToString(", ") { it.first.namaProduk },
-                    onClick = {
-                        val isi = viewModel.isiKeranjang()
-                        onCheckout(
-                            isi.map { it.first },
-                            isi.map { it.second },
-                            totalHarga
-                        )
-                    }
+                    onClick = { onCheckout(viewModel.isiKeranjang()) }
                 )
             }
         }

@@ -1,6 +1,5 @@
 package com.example.foodlink_mobile
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,12 +14,8 @@ import com.example.foodlink_mobile.utils.finishSmooth
 
 /**
  * Daftar Toko — sekarang layar Compose.
- *
- * Ekstra intent ke ShopDetailActivity dipertahankan persis: MITRA_ID sebagai Int
- * (id di model Mitra bertipe Long, jadi .toInt() tetap dipakai seperti kode lama)
- * dan MITRA_NAME sebagai String.
  */
-class ShopListActivity : ComponentActivity() {
+class ShopListActivity : ComponentActivity(), PerluLogin {
 
     private val viewModel: ShopListViewModel by viewModels()
 
@@ -42,11 +37,7 @@ class ShopListActivity : ComponentActivity() {
                     onRetry = { viewModel.muat(paksa = true) },
                     onBack = { finishSmooth() },
                     onItemClick = { mitra ->
-                        startActivity(
-                            Intent(this, ShopDetailActivity::class.java)
-                                .putExtra("MITRA_ID", mitra.id.toInt())
-                                .putExtra("MITRA_NAME", mitra.nama)
-                        )
+                        startActivity(ShopDetailActivity.intent(this, mitra.id.toInt(), mitra.nama))
                     }
                 )
             }

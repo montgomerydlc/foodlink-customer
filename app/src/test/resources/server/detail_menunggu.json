@@ -1,0 +1,52 @@
+{
+  "kode_transaksi": "FL-1798056910-YEMQEK",
+  "kode_ambil": null,
+  "status": "Pending",
+  "metode_pembayaran": "Midtrans",
+  "mitra_id": 1,
+  "mitra_nama": "Dapur Contoh",
+  "alamat_mitra": "Jl. Contoh No. 1, Bandung",
+  "telepon_mitra": "081200000002",
+  "tanggal": "24 Desember 2026 03:15",
+  "waktu": "2026-12-24 03:15:10",
+  "waktu_ambil_mulai": "2026-12-24 08:00:00",
+  "waktu_ambil_selesai": "2026-12-26 21:00:00",
+  "waktu_diambil": null,
+  "alasan_batal": null,
+  "va_number": null,
+  "payment_type": null,
+  "bank": null,
+  "kode_biller": null,
+  "bisa_dibatalkan": true,
+  "bisa_diulas": false,
+  "ulasan": null,
+  "items": [
+    {
+      "produk_id": 1,
+      "nama_produk": "Roti Tawar Gandum",
+      "qty": 2,
+      "harga": 12000,
+      "subtotal": 24000,
+      "gambar": null,
+      "waktu_ambil_mulai": "2026-12-24 08:00:00",
+      "waktu_ambil_selesai": "2026-12-26 21:00:00"
+    }
+  ],
+  "rincian_biaya": {
+    "total_produk": 24000,
+    "potongan_voucher": 4800,
+    "kode_voucher": "FOODLINK20",
+    "biaya_ppn": 2112,
+    "biaya_layanan": 1000,
+    "total_bayar": 22312
+  },
+  "snap_token": "token-contoh",
+  "redirect_url": "http://midtrans.contoh.test/bayar/FL-1798056910-YEMQEK",
+  "batas_bayar": "25 Des 2026, 03:15",
+  "batas_bayar_waktu": "2026-12-25 03:15:10",
+  "sisa_detik": 86398,
+  "midtrans": {
+    "client_key": "kunci-klien-contoh",
+    "is_production": false
+  }
+}

@@ -1,7 +1,6 @@
 package com.example.foodlink_mobile
 
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -21,8 +20,6 @@ import com.example.foodlink_mobile.utils.finishSmooth
  *
  * PERILAKU YANG DIPERTAHANKAN:
  * - Aturan validasi sama persis (wajib isi, password cocok, minimal 8 karakter).
- * - Endpoint dan argumen sama: register(nama, email, pass, passConfirm).
- * - Setelah sukses: pesan lalu finish(), kembali ke layar sebelumnya untuk masuk.
  *
  * YANG DIPERBAIKI:
  * - Galat server tidak lagi ditampilkan sebagai JSON mentah.
@@ -42,19 +39,11 @@ class RegisterActivity : ComponentActivity() {
                 val form by viewModel.daftar.collectAsStateWithLifecycle()
                 val sedangProses by viewModel.sedangProses.collectAsStateWithLifecycle()
                 val galat by viewModel.galat.collectAsStateWithLifecycle()
-                val aksi by viewModel.aksi.collectAsStateWithLifecycle()
+                val sudahMasuk by viewModel.sudahMasuk.collectAsStateWithLifecycle()
 
-                LaunchedEffect(aksi) {
-                    val perintah = aksi
-                    if (perintah is AuthViewModel.Aksi.DaftarBerhasil) {
-                        viewModel.aksiSelesai()
-                        Toast.makeText(
-                            this@RegisterActivity,
-                            perintah.pesan,
-                            Toast.LENGTH_LONG
-                        ).show()
-                        finishSmooth()
-                    }
+                // Pendaftar langsung masuk: server sudah mengirim tokennya.
+                LaunchedEffect(sudahMasuk) {
+                    if (sudahMasuk) startActivity(DashboardActivity.intentSetelahMasuk(this@RegisterActivity))
                 }
 
                 RegisterScreen(
@@ -63,6 +52,8 @@ class RegisterActivity : ComponentActivity() {
                     galat = galat,
                     onNamaBerubah = { viewModel.ubahNamaDaftar(it) },
                     onEmailBerubah = { viewModel.ubahEmailDaftar(it) },
+                    onTeleponBerubah = { viewModel.ubahTeleponDaftar(it) },
+                    onGenderBerubah = { viewModel.ubahGenderDaftar(it) },
                     onPasswordBerubah = { viewModel.ubahPasswordDaftar(it) },
                     onKonfirmasiBerubah = { viewModel.ubahKonfirmasiDaftar(it) },
                     onDaftar = { viewModel.kirimDaftar() },

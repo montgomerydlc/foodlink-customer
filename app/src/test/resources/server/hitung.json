@@ -1,0 +1,12 @@
+{
+  "rincian_biaya": {
+    "total_produk": 24000,
+    "potongan_voucher": 4800,
+    "biaya_ppn": 2112,
+    "biaya_layanan": 1000,
+    "total_bayar": 22312
+  },
+  "kode_voucher": "FOODLINK20",
+  "pesan_voucher": null,
+  "poin_saya": 950430
+}

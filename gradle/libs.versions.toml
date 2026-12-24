@@ -1,5 +1,5 @@
 [versions]
-agp = "8.7.0"
+agp = "8.13.2"
 kotlin = "2.0.21"
 coreKtx = "1.13.1"
 junit = "4.13.2"
@@ -9,7 +9,9 @@ appcompat = "1.7.1"
 material = "1.13.0"
 activity = "1.9.3"
 constraintlayout = "2.2.1"
-midtrans = "2.5.0-SANDBOX"
+# SDK Midtrans dirilis dalam dua versi: satu hanya bisa ke sandbox, satu hanya ke produksi.
+midtrans = "2.5.0"
+midtransSandbox = "2.5.0-SANDBOX"
 markwon = "4.6.2"
 
 # --- UI Revamp (Tahap 1) ---
@@ -24,6 +26,12 @@ lottie = "6.5.2"
 recyclerview = "1.3.2"
 dynamicanimation = "1.0.0"
 
+# --- Tes ---
+robolectric = "4.16.1"
+okhttp = "4.12.0"
+coroutinesTest = "1.8.1"
+androidxTestCore = "1.6.1"
+
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -34,6 +42,7 @@ material = { group = "com.google.android.material", name = "material", version.r
 androidx-activity = { group = "androidx.activity", name = "activity", version.ref = "activity" }
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 midtrans-uikit = { group = "com.midtrans", name = "uikit", version.ref = "midtrans" }
+midtrans-uikit-sandbox = { group = "com.midtrans", name = "uikit", version.ref = "midtransSandbox" }
 markwon-core = { group = "io.noties.markwon", name = "core", version.ref = "markwon" }
 markwon-ext-tables = { group = "io.noties.markwon", name = "ext-tables", version.ref = "markwon" }
 markwon-ext-strikethrough = { group = "io.noties.markwon", name = "ext-strikethrough", version.ref = "markwon" }
@@ -43,6 +52,7 @@ androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", versi
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
@@ -61,6 +71,12 @@ lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", versio
 # --- View system (layar XML yang belum dimigrasi) ---
 androidx-recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "recyclerview" }
 androidx-dynamicanimation = { group = "androidx.dynamicanimation", name = "dynamicanimation", version.ref = "dynamicanimation" }
+
+# --- Tes ---
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver", version.ref = "okhttp" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
+androidx-test-core = { group = "androidx.test", name = "core", version.ref = "androidxTestCore" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

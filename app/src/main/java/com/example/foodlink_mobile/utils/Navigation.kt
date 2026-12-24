@@ -1,6 +1,7 @@
 package com.example.foodlink_mobile.utils
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.content.Intent
 import android.os.Build
 import android.view.View
@@ -71,38 +72,33 @@ fun Activity.startActivityWithSharedElements(
  * Cocok untuk layar yang muncul "di atas" alur (AiChat, Success, konfirmasi).
  */
 fun Activity.startActivityModal(intent: Intent) {
-    startActivity(intent)
-    applyTransition(R.anim.fade_scale_in, R.anim.hold)
+    val animasi = ActivityOptions.makeCustomAnimation(this, R.anim.fade_scale_in, R.anim.hold)
+    startActivity(intent, animasi.toBundle())
 }
 
 /** Tutup layar modal dengan animasi menyusut. */
-fun Activity.finishModal() {
-    finish()
-    applyTransition(R.anim.hold, R.anim.fade_scale_out)
-}
+fun Activity.finishModal() = tutup(R.anim.hold, R.anim.fade_scale_out)
 
 /**
  * Tutup layar dengan slide ke kanan.
  * Ini pengganti yang benar untuk pemanggilan overridePendingTransition
  * yang pasangannya keliru di PrivacyPolicyActivity & SecurityActivity.
  */
-fun Activity.finishSmooth() {
-    finish()
-    applyTransition(R.anim.slide_in_left, R.anim.slide_out_right)
-}
+fun Activity.finishSmooth() = tutup(R.anim.slide_in_left, R.anim.slide_out_right)
 
 /**
  * Membungkus perbedaan API.
  *
  * overridePendingTransition sudah deprecated di Android 14 (API 34) dan diganti
- * overrideActivityTransition. Karena project ini targetSdk 35, memanggil API lama
- * saja akan memicu warning dan berpotensi diabaikan sistem di versi mendatang.
+ * overrideActivityTransition, yang harus dipasang SEBELUM finish().
  */
 @Suppress("DEPRECATION")
-private fun Activity.applyTransition(enterAnim: Int, exitAnim: Int) {
+private fun Activity.tutup(enterAnim: Int, exitAnim: Int) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, enterAnim, exitAnim)
+        overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, enterAnim, exitAnim)
+        finish()
     } else {
+        finish()
         overridePendingTransition(enterAnim, exitAnim)
     }
 }

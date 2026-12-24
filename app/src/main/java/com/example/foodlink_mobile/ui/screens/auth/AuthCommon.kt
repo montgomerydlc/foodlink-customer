@@ -4,7 +4,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,10 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -225,6 +230,109 @@ fun BannerGalat(pesan: String?, modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.error
                 )
             }
+        }
+    }
+}
+
+/** Pilihan jenis kelamin, dipakai di Daftar dan Edit Profil. */
+@Composable
+fun PilihanGender(
+    label: String,
+    terpilih: String,
+    onPilih: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf("Laki-laki", "Perempuan").forEach { gender ->
+                ChipGender(
+                    teks = gender,
+                    terpilih = terpilih == gender,
+                    onClick = { onPilih(gender) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Chip pilihan gender.
+ *
+ * Menyusut ke 0.97 saat terpilih lalu kembali — isyarat taktil kecil yang
+ * mengonfirmasi "pilihanmu terdaftar" tanpa perlu Toast maupun perubahan layout.
+ */
+@Composable
+private fun ChipGender(
+    teks: String,
+    terpilih: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val skala by animateFloatAsState(
+        targetValue = if (terpilih) 1f else 0.98f,
+        animationSpec = Motion.springPress(),
+        label = "skalaChipGender"
+    )
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (terpilih) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
+        border = if (terpilih) {
+            BorderStroke(
+                1.5.dp,
+                MaterialTheme.colorScheme.primary
+            )
+        } else null,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = skala
+                scaleY = skala
+            }
+            .selectable(selected = terpilih, onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 14.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AnimatedVisibility(
+                visible = terpilih,
+                enter = fadeIn(Motion.enterSpec()),
+                exit = fadeOut(Motion.exitSpec())
+            ) {
+                Row {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.size(6.dp))
+                }
+            }
+            Text(
+                text = teks,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (terpilih) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (terpilih) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
         }
     }
 }

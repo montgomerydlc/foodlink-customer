@@ -1,0 +1,59 @@
+{
+  "current_page": 1,
+  "data": [
+    {
+      "topup_id": "TOPUP-1-1798056914-TOGBXI",
+      "jumlah": 50000,
+      "poin_didapat": 50000,
+      "status": "success",
+      "waktu": "2026-12-24 03:15:14",
+      "batas_bayar": null,
+      "sisa_detik": null,
+      "snap_token": null,
+      "redirect_url": null,
+      "midtrans": null
+    },
+    {
+      "topup_id": "TOPUP-1-1798054065-QDMPG0",
+      "jumlah": 50000,
+      "poin_didapat": 50000,
+      "status": "success",
+      "waktu": "2026-12-24 02:27:45",
+      "batas_bayar": null,
+      "sisa_detik": null,
+      "snap_token": null,
+      "redirect_url": null,
+      "midtrans": null
+    }
+  ],
+  "first_page_url": "http://contoh.test/api/wallet/topup?page=1",
+  "from": 1,
+  "last_page": 1,
+  "last_page_url": "http://contoh.test/api/wallet/topup?page=1",
+  "links": [
+    {
+      "url": null,
+      "label": "&laquo; Sebelumnya",
+      "page": null,
+      "active": false
+    },
+    {
+      "url": "http://contoh.test/api/wallet/topup?page=1",
+      "label": "1",
+      "page": 1,
+      "active": true
+    },
+    {
+      "url": null,
+      "label": "Berikutnya &raquo;",
+      "page": null,
+      "active": false
+    }
+  ],
+  "next_page_url": null,
+  "path": "http://contoh.test/api/wallet/topup",
+  "per_page": 15,
+  "prev_page_url": null,
+  "to": 2,
+  "total": 2
+}

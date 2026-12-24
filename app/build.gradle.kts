@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,25 +7,43 @@ plugins {
     id("kotlin-parcelize") // <--- TAMBAHAN PENTING (Agar @Parcelize bisa jalan)
 }
 
+// Build release selalu memakai server asli. Build debug bisa diarahkan ke server lain,
+// misalnya laptop sendiri, dengan menulis baris ini di local.properties:
+//   foodlink.baseUrl=http://10.0.2.2:8000/
+val serverAsli = "https://www.foodlinkmeal.xyz/"
+val serverDebug = providers.gradleProperty("foodlink.baseUrl").orNull
+    ?: Properties().apply {
+        rootProject.file("local.properties").takeIf { it.exists() }?.reader()?.use { load(it) }
+    }.getProperty("foodlink.baseUrl")
+    ?: serverAsli
+
 android {
     namespace = "com.example.foodlink_mobile"
-    compileSdk = 35
-    // Catatan: Jika nanti error saat sync karena versi 36 belum stabil,
-    // ubah compileSdk dan targetSdk ke 34.
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.foodlink_mobile"
+        // Play Store menolak ID berawalan com.example. Setelah terbit, ID ini tidak bisa diganti lagi.
+        applicationId = "xyz.foodlinkmeal.customer"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // Sejak 31 Agustus 2026 Play Store menolak versi baru dengan target di bawah 36.
+        targetSdk = 36
+        versionCode = 2
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "BASE_URL", "\"$serverDebug\"")
+            // Harus sesuai dengan SDK Midtrans di debugImplementation.
+            buildConfigField("boolean", "MIDTRANS_PRODUKSI", "false")
+        }
         release {
-            isMinifyEnabled = false
+            buildConfigField("String", "BASE_URL", "\"$serverAsli\"")
+            buildConfigField("boolean", "MIDTRANS_PRODUKSI", "true")
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -34,6 +54,11 @@ android {
     buildFeatures {
         // viewBinding dimatikan: res/layout sudah kosong, seluruh layar memakai Compose.
         compose = true
+        buildConfig = true
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true // Dibutuhkan Robolectric
     }
 
     compileOptions {
@@ -53,6 +78,12 @@ dependencies {
     implementation(libs.androidx.activity)
     implementation(libs.androidx.constraintlayout)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 
@@ -100,8 +131,10 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.8.3")
     implementation("androidx.activity:activity-ktx:1.9.0")
 
-    // Midtrans SDK
-    implementation(libs.midtrans.uikit)
+    // Midtrans SDK. Bila server memakai mode yang berbeda dengan SDK-nya, aplikasi membuka
+    // halaman bayar Midtrans di browser (lihat utils/PembukaMidtrans.kt).
+    debugImplementation(libs.midtrans.uikit.sandbox)
+    releaseImplementation(libs.midtrans.uikit)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.2")
 
     // Markwon (Markdown)

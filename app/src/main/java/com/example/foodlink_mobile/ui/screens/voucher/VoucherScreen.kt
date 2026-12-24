@@ -75,11 +75,9 @@ import com.example.foodlink_mobile.utils.Formatters
  * 5. Progress bar dan teks kosong di-toggle secara potong lewat View.VISIBLE/GONE.
  *    Sekarang skeleton -> daftar dengan transisi StateContent.
  *
- * PERILAKU YANG DIPERTAHANKAN PERSIS:
+ * ATURAN TAMPILAN:
  * - "persentase" -> "50%", selain itu ditampilkan sebagai rupiah
- * - kuota == 0 -> "Tidak Terbatas"
- * - nama mitra ditampilkan (dulu memakai field tvMasaBerlaku yang dipakai ulang)
- * - klik "Gunakan" mengembalikan SELECTED_VOUCHER_CODE ke PaymentActivity
+ * - kuota == 0 -> "Tidak Terbatas", selain itu yang ditampilkan adalah sisanya
  */
 @Composable
 fun VoucherScreen(
@@ -218,11 +216,27 @@ private fun VoucherCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    // Aturan lama dipertahankan: kuota 0 berarti tanpa batas.
-                    text = "Kuota: " + if (voucher.kuota == 0) "Tidak Terbatas" else voucher.kuota.toString(),
+                    text = if (voucher.kuota == 0) "Kuota: Tidak Terbatas"
+                    else "Sisa kuota: ${voucher.sisaKuota ?: voucher.kuota}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                voucher.tanggalSelesai?.let { selesai ->
+                    Text(
+                        text = "Berlaku s.d. ${Formatters.dateReadable(selesai)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                voucher.produk?.nama?.let { produk ->
+                    Text(
+                        text = "Khusus: $produk",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
                 voucher.mitra?.nama?.let { nama ->
                     Spacer(Modifier.height(6.dp))
@@ -284,23 +298,9 @@ private fun PanelDiskon(voucher: VoucherModel) {
     }
 }
 
-/**
- * Format besaran potongan.
- *
- * VoucherAdapter.kt:51 memakai `.toInt()` langsung pada string dari server.
- * Kalau server mengirim "5000.50", "5,000" atau string kosong, toInt() melempar
- * NumberFormatException di dalam onBindViewHolder — aplikasi tutup paksa saat
- * user membuka daftar voucher. Di sini nilai di-parse aman.
- */
-private fun teksPotongan(voucher: VoucherModel): String {
-    val bersih = voucher.nilaiPotongan.replace(".00", "")
-    return if (voucher.tipePotongan == "persentase") {
-        "$bersih%"
-    } else {
-        val nilai = bersih.replace(",", "").toDoubleOrNull()?.toInt() ?: 0
-        Formatters.rupiah(nilai)
-    }
-}
+private fun teksPotongan(voucher: VoucherModel): String =
+    if (voucher.tipePotongan == "persentase") "${Formatters.persen(voucher.nilaiPotongan)}%"
+    else Formatters.rupiah(voucher.nilaiPotongan?.toDoubleOrNull()?.toInt() ?: 0)
 
 /** Kode voucher; ditekan untuk menyalin. */
 @Composable

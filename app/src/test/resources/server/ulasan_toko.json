@@ -1,0 +1,68 @@
+{
+  "rating": 5,
+  "jumlah_ulasan": 1,
+  "per_bintang": [
+    {
+      "bintang": 5,
+      "jumlah": 1
+    },
+    {
+      "bintang": 4,
+      "jumlah": 0
+    },
+    {
+      "bintang": 3,
+      "jumlah": 0
+    },
+    {
+      "bintang": 2,
+      "jumlah": 0
+    },
+    {
+      "bintang": 1,
+      "jumlah": 0
+    }
+  ],
+  "ulasan": {
+    "current_page": 1,
+    "data": [
+      {
+        "id": 1,
+        "nama": "Pembeli C.",
+        "rating": 5,
+        "komentar": "Rotinya masih lembut, ramah juga penjualnya.",
+        "waktu": "24 Des 2026"
+      }
+    ],
+    "first_page_url": "http://contoh.test/api/mitra/1/ulasan?page=1",
+    "from": 1,
+    "last_page": 1,
+    "last_page_url": "http://contoh.test/api/mitra/1/ulasan?page=1",
+    "links": [
+      {
+        "url": null,
+        "label": "&laquo; Sebelumnya",
+        "page": null,
+        "active": false
+      },
+      {
+        "url": "http://contoh.test/api/mitra/1/ulasan?page=1",
+        "label": "1",
+        "page": 1,
+        "active": true
+      },
+      {
+        "url": null,
+        "label": "Berikutnya &raquo;",
+        "page": null,
+        "active": false
+      }
+    ],
+    "next_page_url": null,
+    "path": "http://contoh.test/api/mitra/1/ulasan",
+    "per_page": 20,
+    "prev_page_url": null,
+    "to": 1,
+    "total": 1
+  }
+}

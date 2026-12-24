@@ -1,9 +1,11 @@
 package com.example.foodlink_mobile.utils
 
-import java.text.NumberFormat
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 
 /**
  * Formatter yang dibuat SEKALI dan dipakai ulang.
@@ -23,14 +25,14 @@ import java.util.Locale
  */
 object Formatters {
 
-    private val localeID = Locale("in", "ID")
+    private val localeID = Locale.forLanguageTag("id-ID")
 
-    private val rupiahFormat: NumberFormat by lazy {
-        NumberFormat.getCurrencyInstance(localeID)
-    }
-
-    private val numberFormat: NumberFormat by lazy {
-        NumberFormat.getNumberInstance(Locale("id", "ID"))
+    /**
+     * Pemisahnya ditulis sendiri, bukan diambil dari Locale: format mata uang bawaan
+     * berbeda-beda antar versi Android ("Rp15.000", "Rp 15.000,00").
+     */
+    private val angka = ThreadLocal.withInitial {
+        DecimalFormat("#,##0", DecimalFormatSymbols(localeID).apply { groupingSeparator = '.' })
     }
 
     /** Format DATETIME MySQL dari API Laravel. */
@@ -55,10 +57,24 @@ object Formatters {
     }
 
     /** "Rp 15.000" */
-    fun rupiah(amount: Int): String = rupiahFormat.format(amount).replace("Rp", "Rp ")
+    fun rupiah(amount: Int): String =
+        (if (amount < 0) "-" else "") + "Rp " + angka.get()!!.format(abs(amount.toLong()))
 
     /** "1.200" — untuk poin */
-    fun number(value: Int): String = numberFormat.format(value)
+    fun number(value: Int): String = angka.get()!!.format(value)
+
+    /** "10.00" dari server menjadi "10", "12.50" menjadi "12,5". */
+    fun persen(nilai: String?): String =
+        nilai?.toBigDecimalOrNull()?.stripTrailingZeros()?.toPlainString()?.replace('.', ',') ?: "0"
+
+    /** "4,7" — rata-rata bintang */
+    fun rating(nilai: Double): String = "%.1f".format(Locale.US, nilai).replace('.', ',')
+
+    /** "23:59:05" — sisa waktu bayar */
+    fun sisaWaktu(detik: Long): String {
+        val sisa = detik.coerceAtLeast(0)
+        return "%02d:%02d:%02d".format(Locale.US, sisa / 3600, sisa / 60 % 60, sisa % 60)
+    }
 
     /**
      * Mengubah waktu dari API ke pola tampilan.
@@ -86,4 +102,16 @@ object Formatters {
 
     /** "24 Jan 2026" — tanggal transaksi di riwayat */
     fun dateReadable(raw: String?): String = dateTime(raw, "d MMM yyyy")
+
+    /**
+     * Waktu pengambilan: "24 Jan, 17.00 - 20.00", atau "24 Jan 17.00 - 25 Jan 08.00" bila
+     * melewati tengah malam. null bila server tidak mengirim waktunya.
+     */
+    fun waktuAmbil(mulai: String?, selesai: String?): String? = when {
+        mulai.isNullOrEmpty() && selesai.isNullOrEmpty() -> null
+        mulai.isNullOrEmpty() -> "Sampai ${dateTime(selesai, "d MMM, HH.mm")}"
+        selesai.isNullOrEmpty() -> "Mulai ${dateTime(mulai, "d MMM, HH.mm")}"
+        mulai.take(10) == selesai.take(10) -> "${dateTime(mulai, "d MMM, HH.mm")} - ${timeOnly(selesai)}"
+        else -> "${dateTime(mulai, "d MMM HH.mm")} - ${dateTime(selesai, "d MMM HH.mm")}"
+    }
 }

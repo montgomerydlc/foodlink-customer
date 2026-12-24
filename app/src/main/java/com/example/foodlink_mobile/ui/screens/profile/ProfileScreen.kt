@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.ManageAccounts
@@ -53,6 +54,7 @@ import com.example.foodlink_mobile.utils.Formatters
 /** Navigasi keluar dari layar Profil. */
 data class ProfileActions(
     val bukaPengaturanAkun: () -> Unit,
+    val bukaPoin: () -> Unit,
     val bukaRating: () -> Unit,
     val bukaCustomerService: () -> Unit,
     val bukaPrivacyPolicy: () -> Unit,
@@ -69,6 +71,7 @@ private data class MenuBaris(
 private val menuUtama = listOf(
     MenuBaris("Pengaturan Akun", Icons.Rounded.ManageAccounts) { it.bukaPengaturanAkun() },
     MenuBaris("Keamanan Akun", Icons.Rounded.Lock) { it.bukaKeamanan() },
+    MenuBaris("Top Up & Riwayat Poin", Icons.Rounded.AccountBalanceWallet) { it.bukaPoin() },
     MenuBaris("Rating & Ulasan", Icons.Rounded.StarOutline) { it.bukaRating() }
 )
 

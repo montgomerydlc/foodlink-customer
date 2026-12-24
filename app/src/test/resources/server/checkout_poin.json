@@ -1,0 +1,13 @@
+{
+  "message": "Pembayaran dengan poin berhasil",
+  "transaksi_id": "TRX-YANGL2",
+  "kode_transaksi": "TRX-YANGL2",
+  "status": "Paid",
+  "total_bayar": 27640,
+  "snap_token": null,
+  "redirect_url": null,
+  "batas_bayar": null,
+  "batas_bayar_waktu": null,
+  "sisa_detik": null,
+  "midtrans": null
+}

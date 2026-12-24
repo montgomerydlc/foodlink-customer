@@ -1,0 +1,16 @@
+{
+  "message": "Checkout berhasil",
+  "transaksi_id": "FL-1798056910-YEMQEK",
+  "kode_transaksi": "FL-1798056910-YEMQEK",
+  "status": "Pending",
+  "total_bayar": 22312,
+  "snap_token": "token-contoh",
+  "redirect_url": "http://midtrans.contoh.test/bayar/FL-1798056910-YEMQEK",
+  "batas_bayar": "25 Des 2026, 03:15",
+  "batas_bayar_waktu": "2026-12-25 03:15:10",
+  "sisa_detik": 86398,
+  "midtrans": {
+    "client_key": "kunci-klien-contoh",
+    "is_production": false
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "message": "Kata sandi saat ini salah.",
+  "errors": {
+    "password": [
+      "Kata sandi saat ini salah."
+    ]
+  }
+}
