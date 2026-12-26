@@ -1,0 +1,21 @@
+{
+  "produk_id": 1,
+  "nama_produk": "Roti Tawar Gandum",
+  "deskripsi": "Produk contoh.",
+  "harga_normal": 20000,
+  "harga_diskon": 12000,
+  "harga_jual": 12000,
+  "tipe_penawaran": "Jual-Cepat",
+  "stok_tersisa": 11,
+  "foto_produk": null,
+  "waktu_kadaluarsa": "2026-12-27 23:59:59",
+  "waktu_ambil_mulai": "2026-12-24 08:00:00",
+  "waktu_ambil_selesai": "2026-12-26 21:00:00",
+  "nama_toko": "Dapur Contoh",
+  "mitra_id": 1,
+  "latitude": -6.914744,
+  "longitude": 107.60981,
+  "terjual": 8,
+  "created_at": "2026-12-24 02:21:39",
+  "kategori": "Roti & Kue"
+}

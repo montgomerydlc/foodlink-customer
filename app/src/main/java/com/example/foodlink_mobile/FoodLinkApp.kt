@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import com.example.foodlink_mobile.api.ApiClient
+import com.example.foodlink_mobile.utils.ModeTema
 import com.example.foodlink_mobile.utils.PesanGalat
 import com.example.foodlink_mobile.utils.SessionManager
 
@@ -21,6 +22,7 @@ class FoodLinkApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        ModeTema.tersimpan(this).terapkan(this)
         session = SessionManager(this)
 
         val utama = Handler(Looper.getMainLooper())

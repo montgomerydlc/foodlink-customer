@@ -1,7 +1,7 @@
 package com.example.foodlink_mobile
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -13,7 +13,7 @@ import com.example.foodlink_mobile.ui.theme.FoodLinkTheme
 import com.example.foodlink_mobile.utils.finishSmooth
 
 /** Meminta tautan untuk mengatur ulang kata sandi. Kata sandi barunya diisi di halaman web. */
-class LupaSandiActivity : ComponentActivity() {
+class LupaSandiActivity : AppCompatActivity() {
 
     private val viewModel: AuthViewModel by viewModels()
 

@@ -1,7 +1,7 @@
 package com.example.foodlink_mobile
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.example.foodlink_mobile.ui.screens.bantuan.PrivacyPolicyScreen
@@ -13,7 +13,7 @@ import com.example.foodlink_mobile.utils.finishSmooth
  *
  * MENGGANTIKAN: activity_privacy_policy.xml.
  */
-class PrivacyPolicyActivity : ComponentActivity() {
+class PrivacyPolicyActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

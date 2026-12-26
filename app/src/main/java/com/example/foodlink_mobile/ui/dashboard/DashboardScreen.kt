@@ -74,6 +74,8 @@ fun DashboardScreen(
     var selectedTab by rememberSaveable { mutableStateOf(FoodLinkTab.Home) }
 
     val profil by viewModel.profil.collectAsStateWithLifecycle()
+    val slider by viewModel.slider.collectAsStateWithLifecycle()
+    val adaNotifikasiBaru by viewModel.adaNotifikasiBaru.collectAsStateWithLifecycle()
     val riwayat by viewModel.riwayat.collectAsStateWithLifecycle()
     val menyegarkanRiwayat by viewModel.sedangMenyegarkanRiwayat.collectAsStateWithLifecycle()
     val pesan by viewModel.pesan.collectAsStateWithLifecycle()
@@ -155,7 +157,12 @@ fun DashboardScreen(
         ) { tab ->
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
                 when (tab) {
-                    FoodLinkTab.Home -> HomeScreen(profil = profil, actions = homeActions)
+                    FoodLinkTab.Home -> HomeScreen(
+                        profil = profil,
+                        slider = slider,
+                        adaNotifikasiBaru = adaNotifikasiBaru,
+                        actions = homeActions
+                    )
 
                     FoodLinkTab.History -> HistoryScreen(
                         state = riwayat,

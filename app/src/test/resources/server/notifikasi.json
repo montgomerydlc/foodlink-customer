@@ -1,0 +1,18 @@
+[
+  {
+    "id": 2,
+    "judul": "Selamat Natal",
+    "isi": "Toko libur tanggal 25 Desember.",
+    "pengirim": "FoodLink",
+    "mitra_id": null,
+    "waktu": "24 Des 2026, 08:15"
+  },
+  {
+    "id": 1,
+    "judul": "Roti tersisa sedikit",
+    "isi": "Stok hari ini tinggal beberapa bungkus.",
+    "pengirim": "Dapur Contoh",
+    "mitra_id": 1,
+    "waktu": "23 Des 2026, 16:30"
+  }
+]

@@ -1,21 +1,28 @@
 package com.example.foodlink_mobile
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.foodlink_mobile.notifikasi.Notifikasi
 import com.example.foodlink_mobile.ui.dashboard.DashboardScreen
 import com.example.foodlink_mobile.ui.dashboard.DashboardViewModel
 import com.example.foodlink_mobile.ui.flashsale.FlashSaleActivity
 import com.example.foodlink_mobile.ui.screens.home.HomeActions
 import com.example.foodlink_mobile.ui.screens.profile.ProfileActions
 import com.example.foodlink_mobile.ui.theme.FoodLinkTheme
+import com.example.foodlink_mobile.utils.IzinSekali
+import com.example.foodlink_mobile.utils.SessionManager
 
 /**
  * Dashboard — sekarang sepenuhnya Compose.
@@ -42,16 +49,20 @@ import com.example.foodlink_mobile.ui.theme.FoodLinkTheme
  * HomeFragment/HistoryFragment/ProfileFragment beserta layout XML-nya sudah
  * dihapus setelah migrasi selesai — tidak ada lagi rujukan ke sana.
  */
-class DashboardActivity : ComponentActivity(), PerluLogin {
+class DashboardActivity : AppCompatActivity(), PerluLogin {
 
     // by viewModels(): ViewModel terikat pada Activity, bukan pada layar. Inilah
     // yang membuat data bertahan saat berpindah tab — perbaikan langsung atas
     // pemanggilan API berulang di kode lama.
     private val viewModel: DashboardViewModel by viewModels()
 
+    private val mintaIzinNotifikasi = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        siapkanNotifikasi()
 
         setContent {
             FoodLinkTheme {
@@ -70,7 +81,11 @@ class DashboardActivity : ComponentActivity(), PerluLogin {
                         bukaVoucher = { buka(VoucherActivity::class.java) },
                         bukaPencarian = { buka(ShopListActivity::class.java) },
                         bukaProfil = { buka(AccountSettingsActivity::class.java) },
-                        topUp = { buka(TopUpActivity::class.java) }
+                        bukaNotifikasi = { buka(NotifikasiActivity::class.java) },
+                        topUp = { buka(TopUpActivity::class.java) },
+                        kunjungiToko = { mitraId, nama ->
+                            startActivity(ShopDetailActivity.intent(this, mitraId, nama))
+                        }
                     ),
                     profileActions = ProfileActions(
                         bukaPengaturanAkun = { buka(AccountSettingsActivity::class.java) },
@@ -93,6 +108,19 @@ class DashboardActivity : ComponentActivity(), PerluLogin {
     override fun onResume() {
         super.onResume()
         viewModel.saatTampil()
+    }
+
+    private fun siapkanNotifikasi() {
+        if (!SessionManager(this).isLogin()) return
+        Notifikasi.nyalakan(this)
+
+        // Android 13 ke atas baru menampilkan notifikasi setelah diizinkan pengguna.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            IzinSekali.giliranBertanya(this, IzinSekali.NOTIFIKASI)
+        ) {
+            mintaIzinNotifikasi.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     private fun buka(target: Class<*>) {

@@ -14,6 +14,9 @@
     "waktu_ambil_selesai": "2026-12-26 02:24:32",
     "nama_toko": "Kedai D'Kopi",
     "mitra_id": 2,
+    "latitude": null,
+    "longitude": null,
+    "terjual": 0,
     "created_at": "2026-12-24 02:24:32"
   },
   {
@@ -31,6 +34,9 @@
     "waktu_ambil_selesai": "2026-12-26 21:00:00",
     "nama_toko": "Dapur Contoh",
     "mitra_id": 1,
+    "latitude": -6.914744,
+    "longitude": 107.60981,
+    "terjual": 1,
     "created_at": "2026-12-24 02:21:39"
   },
   {
@@ -48,6 +54,9 @@
     "waktu_ambil_selesai": "2026-12-26 21:00:00",
     "nama_toko": "Dapur Contoh",
     "mitra_id": 1,
+    "latitude": -6.914744,
+    "longitude": 107.60981,
+    "terjual": 8,
     "created_at": "2026-12-24 02:21:39"
   }
 ]

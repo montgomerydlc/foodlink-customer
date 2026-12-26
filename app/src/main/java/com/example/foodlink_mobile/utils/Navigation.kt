@@ -2,11 +2,18 @@ package com.example.foodlink_mobile.utils
 
 import android.app.Activity
 import android.app.ActivityOptions
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.view.View
+import android.widget.Toast
 import androidx.core.app.ActivityOptionsCompat
+import androidx.core.net.toUri
 import com.example.foodlink_mobile.R
+import com.example.foodlink_mobile.data.Mitra
+import java.util.Locale
 
 /**
  * Helper transisi Activity untuk layar yang masih XML.
@@ -75,6 +82,34 @@ fun Activity.startActivityModal(intent: Intent) {
     val animasi = ActivityOptions.makeCustomAnimation(this, R.anim.fade_scale_in, R.anim.hold)
     startActivity(intent, animasi.toBundle())
 }
+
+/** Buka aplikasi lain. Ponsel yang tidak punya aplikasinya mendapat [pesanGagal], bukan aplikasi yang tertutup. */
+fun Context.bukaLuar(intent: Intent, pesanGagal: String) {
+    try {
+        startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(this, pesanGagal, Toast.LENGTH_SHORT).show()
+    }
+}
+
+/** Petunjuk arah di Google Maps, atau di browser bila aplikasinya tidak ada. */
+fun Context.bukaPetunjukArah(toko: Mitra) {
+    // Titik dari peta lebih tepat daripada alamat yang diketik.
+    val tujuan = if (toko.latitude != null && toko.longitude != null) {
+        "%.6f,%.6f".format(Locale.US, toko.latitude, toko.longitude)
+    } else {
+        "${toko.nama}, ${toko.alamat.orEmpty()}"
+    }
+    val alamat = "https://www.google.com/maps/dir/".toUri().buildUpon()
+        .appendQueryParameter("api", "1")
+        .appendQueryParameter("destination", tujuan)
+        .build()
+    bukaLuar(Intent(Intent.ACTION_VIEW, alamat), "Tidak ada aplikasi untuk membuka peta")
+}
+
+/** Nomornya disiapkan di aplikasi telepon; pengguna sendiri yang menekan panggil. */
+fun Context.siapkanTelepon(nomor: String) =
+    bukaLuar(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", nomor, null)), "Tidak ada aplikasi telepon")
 
 /** Tutup layar modal dengan animasi menyusut. */
 fun Activity.finishModal() = tutup(R.anim.hold, R.anim.fade_scale_out)

@@ -1,7 +1,7 @@
 package com.example.foodlink_mobile
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -26,7 +26,7 @@ import com.example.foodlink_mobile.utils.finishSmooth
  * - Kesalahan validasi menempel di kolomnya, bukan satu Toast umum.
  * - Tidak ada lagi dialog yang menutupi form saat proses berjalan.
  */
-class RegisterActivity : ComponentActivity() {
+class RegisterActivity : AppCompatActivity() {
 
     private val viewModel: AuthViewModel by viewModels()
 

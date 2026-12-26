@@ -3,7 +3,7 @@ package com.example.foodlink_mobile
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -25,7 +25,7 @@ import com.example.foodlink_mobile.utils.finishSmooth
  * pernah dipasangi listener di SecurityActivity.kt. Keduanya tombol mati.
  * Sekarang keduanya benar-benar bekerja.
  */
-class SecurityActivity : ComponentActivity(), PerluLogin {
+class SecurityActivity : AppCompatActivity(), PerluLogin {
 
     private val viewModel: AkunViewModel by viewModels()
 

@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.Icon
@@ -42,16 +43,24 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.foodlink_mobile.data.Produk
 import com.example.foodlink_mobile.ui.components.FoodLinkTopBar
-import com.example.foodlink_mobile.ui.components.ProdukGrid
+import com.example.foodlink_mobile.ui.components.PesanLayar
+import com.example.foodlink_mobile.ui.components.ProdukGridToko
+import com.example.foodlink_mobile.ui.components.QtyControl
+import com.example.foodlink_mobile.ui.components.UiState
 import com.example.foodlink_mobile.ui.components.bouncyClickable
 import com.example.foodlink_mobile.ui.components.isScrolled
 import com.example.foodlink_mobile.ui.components.slideDownExit
 import com.example.foodlink_mobile.ui.components.slideUpEnter
+import com.example.foodlink_mobile.ui.screens.produk.ProdukDetailViewModel
+import com.example.foodlink_mobile.ui.screens.produk.ProdukSheet
 import com.example.foodlink_mobile.ui.theme.Motion
 import com.example.foodlink_mobile.utils.Formatters
+import com.example.foodlink_mobile.utils.Resource
+import com.example.foodlink_mobile.utils.Titik
 
 /**
- * Layar Detail Toko.
+ * Layar Detail Toko: kepala tokonya, produknya, dan keranjang. Produk yang diketuk terbuka di
+ * lembar tersendiri dengan ulasannya.
  *
  * PENGGANTI: activity_shop_detail.xml + ProdukAdapter.
  *
@@ -68,11 +77,15 @@ import com.example.foodlink_mobile.utils.Formatters
 fun ShopDetailScreen(
     namaToko: String,
     viewModel: ShopDetailViewModel,
+    detail: ProdukDetailViewModel,
+    pembeli: Titik?,
+    aksi: AksiToko,
     onBack: () -> Unit,
-    onLihatUlasan: () -> Unit,
+    onLaporProduk: (Produk) -> Unit,
     onCheckout: (List<Pair<Produk, Int>>) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val toko by viewModel.toko.collectAsStateWithLifecycle()
     val produk by viewModel.produk.collectAsStateWithLifecycle()
     val qtyMap by viewModel.qty.collectAsStateWithLifecycle()
     val pesan by viewModel.pesan.collectAsStateWithLifecycle()
@@ -86,6 +99,9 @@ fun ShopDetailScreen(
             viewModel.pesanDitampilkan()
         }
     }
+
+    // Toko yang diblokir dijawab 404 dengan alasannya, sedangkan daftar produknya hanya kosong.
+    val tidakMenerima = (toko as? Resource.Error)?.takeIf { it.code == 404 }?.message
 
     val totalItem = qtyMap.values.sum()
     val totalHarga = viewModel.totalHarga()
@@ -101,7 +117,7 @@ fun ShopDetailScreen(
                 onBackClick = onBack,
                 scrolled = gridState.isScrolled(),
                 actions = {
-                    IconButton(onClick = onLihatUlasan) {
+                    IconButton(onClick = aksi.lihatUlasan) {
                         Icon(Icons.Rounded.StarOutline, contentDescription = "Lihat ulasan toko")
                     }
                 }
@@ -125,10 +141,10 @@ fun ShopDetailScreen(
             }
         }
     ) { innerPadding ->
-        ProdukGrid(
+        ProdukGridToko(
             state = produk,
             onRetry = { viewModel.muatUlang() },
-            onItemClick = { /* kartu tidak punya layar detail sendiri di alur lama */ },
+            onItemClick = detail::buka,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding()),
@@ -142,11 +158,48 @@ fun ShopDetailScreen(
                 // tertimbun dan tombolnya tidak bisa ditekan.
                 bottom = if (adaIsi) 120.dp else 24.dp
             ),
-            pesanKosong = "Toko ini belum memiliki produk",
             qtyOf = { qtyMap[it.produkId] ?: 0 },
             onQtyChange = { p, jumlah -> viewModel.setQty(p, jumlah) },
-            onStokHabis = { viewModel.tampilkanPesan("Stok maksimal") }
-        )
+            onStokHabis = { viewModel.tampilkanPesan("Stok maksimal") },
+            pesanKosong = tidakMenerima ?: "Toko ini belum memiliki produk"
+        ) {
+            when (val isi = toko) {
+                null -> KepalaTokoSkeleton()
+                is Resource.Success -> KepalaToko(isi.data, isi.data.jarakDari(pembeli), aksi)
+                // Bila produknya juga gagal, pesan yang sama sudah tampil di bawahnya.
+                is Resource.Error -> if (tidakMenerima == null && produk !is UiState.Error) {
+                    PesanLayar(Icons.Rounded.CloudOff, isi.message, onRetry = { viewModel.muatUlang() })
+                }
+            }
+        }
+    }
+
+    ProdukSheet(detail, pembeli, onLapor = onLaporProduk) { dibuka ->
+        val jumlah = qtyMap[dibuka.produkId] ?: 0
+        val catatan = when {
+            jumlah == 0 || jumlah < dibuka.stok -> null
+            jumlah == dibuka.stok -> "Semua stok yang tersisa sudah masuk keranjang."
+            // Stoknya berkurang sejak daftar di belakang lembar ini dimuat.
+            dibuka.stok > 0 -> "Stoknya tinggal ${dibuka.stok}. Kurangi jumlahnya."
+            else -> "Produk ini baru saja habis. Keluarkan dari keranjang."
+        }
+        Column {
+            if (catatan != null) {
+                Text(
+                    text = catatan,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
+            QtyControl(
+                qty = jumlah,
+                stok = dibuka.stok,
+                enabled = dibuka.stok > 0,
+                onQtyChange = { viewModel.setQty(dibuka, it) },
+                onStokHabis = {}
+            )
+        }
     }
 }
 

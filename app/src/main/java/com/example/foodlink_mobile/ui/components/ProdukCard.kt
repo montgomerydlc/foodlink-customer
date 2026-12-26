@@ -75,6 +75,7 @@ fun ProdukCard(
     produk: Produk,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    jarak: Float? = null,
     qty: Int? = null,
     onQtyChange: ((Int) -> Unit)? = null,
     onStokHabis: (() -> Unit)? = null
@@ -140,13 +141,24 @@ fun ProdukCard(
 
                 if (!produk.namaToko.isNullOrBlank()) {
                     Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = produk.namaToko,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row {
+                        Text(
+                            text = produk.namaToko,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (jarak != null) {
+                            Text(
+                                text = " · ${Formatters.jarak(jarak)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(8.dp))
@@ -199,7 +211,7 @@ fun ProdukCard(
                 )
 
                 Text(
-                    text = "Stok: $stok",
+                    text = "Stok: $stok · ${Formatters.terjual(produk.terjual)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -230,7 +242,7 @@ fun ProdukCard(
  * lainnya -> huruf besar apa adanya.
  */
 @Composable
-private fun LabelPenawaran(tipe: String?, modifier: Modifier = Modifier) {
+fun LabelPenawaran(tipe: String?, modifier: Modifier = Modifier) {
     val (teks, warna) = when (tipe?.lowercase()) {
         "jual-cepat" -> "FLASHSALE" to Color(0xFFFF5722)
         "donasi" -> "GRATIS" to Color(0xFF4CAF50)
@@ -265,7 +277,7 @@ private fun LabelPenawaran(tipe: String?, modifier: Modifier = Modifier) {
  * konfirmasi visual bahwa ketukan terdaftar, tanpa perlu Toast.
  */
 @Composable
-private fun QtyControl(
+fun QtyControl(
     qty: Int,
     stok: Int,
     enabled: Boolean,

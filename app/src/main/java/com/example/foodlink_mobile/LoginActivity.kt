@@ -2,7 +2,7 @@ package com.example.foodlink_mobile
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.example.foodlink_mobile.ui.screens.auth.WelcomeScreen
@@ -20,7 +20,7 @@ import com.example.foodlink_mobile.utils.SessionManager
  * Dashboard. Sekarang pengecekan dilakukan di titik masuk aplikasi — user yang
  * sudah login langsung mendarat di Dashboard tanpa kedipan layar perantara.
  */
-class LoginActivity : ComponentActivity() {
+class LoginActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

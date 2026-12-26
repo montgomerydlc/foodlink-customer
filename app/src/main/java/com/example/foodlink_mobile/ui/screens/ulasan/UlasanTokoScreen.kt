@@ -93,7 +93,7 @@ private fun Kartu(isi: @Composable () -> Unit) {
 }
 
 @Composable
-private fun KartuRingkasan(rating: Double, ringkasan: UlasanTokoResponse) {
+fun KartuRingkasan(rating: Double, ringkasan: UlasanTokoResponse) {
     Kartu {
         Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -136,7 +136,7 @@ private fun KartuRingkasan(rating: Double, ringkasan: UlasanTokoResponse) {
 }
 
 @Composable
-private fun KartuUlasan(ulasan: UlasanToko) {
+fun KartuUlasan(ulasan: UlasanToko) {
     Kartu {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

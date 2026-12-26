@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,7 +26,7 @@ import com.example.foodlink_mobile.utils.finishSmooth
  * Dibuka dari detail pesanan lewat [intent]. Dari menu profil dibuka tanpa kode pesanan, jadi
  * yang tampil lebih dulu adalah daftar pesanan yang belum diulas.
  */
-class RatingReviewActivity : ComponentActivity(), PerluLogin {
+class RatingReviewActivity : AppCompatActivity(), PerluLogin {
 
     private val formViewModel: RatingReviewViewModel by viewModels()
     private val daftarViewModel: BelumDiulasViewModel by viewModels()

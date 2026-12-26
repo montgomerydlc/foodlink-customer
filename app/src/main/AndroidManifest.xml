@@ -3,6 +3,14 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Hanya untuk menghitung jarak ke toko di ponsel itu sendiri (utils/Lokasi.kt). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Izin lokasi membuat Play Store menyembunyikan aplikasi dari ponsel tanpa GPS. -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <queries>
         <intent>
@@ -42,6 +50,18 @@
         <activity
             android:name=".UlasanTokoActivity"
             android:exported="false" />
+        <!-- singleTop: notifikasi yang diketuk saat halaman ini terbuka tidak menumpuk halaman baru. -->
+        <activity
+            android:name=".NotifikasiActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+        <service
+            android:name=".notifikasi.LayananPush"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <activity
             android:name=".TopUpActivity"
             android:exported="false"

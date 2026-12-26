@@ -3,7 +3,7 @@ package com.example.foodlink_mobile
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,7 +16,7 @@ import java.util.Date
 import java.util.Locale
 
 /** Halaman sukses. Hanya dibuka setelah server menyatakan pesanannya lunas. */
-class SuccessActivity : ComponentActivity(), PerluLogin {
+class SuccessActivity : AppCompatActivity(), PerluLogin {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

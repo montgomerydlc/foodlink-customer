@@ -21,13 +21,18 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Wc
 import androidx.compose.material3.AlertDialog
@@ -36,6 +41,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,12 +53,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.foodlink_mobile.ui.components.FoodLinkTopBar
 import com.example.foodlink_mobile.ui.theme.Motion
 import com.example.foodlink_mobile.utils.Formatters
+import com.example.foodlink_mobile.utils.ModeTema
 
 /**
  * LAYAR PENGATURAN AKUN — pengganti activity_account_settings.xml.
@@ -73,6 +81,8 @@ fun AccountSettingsScreen(
     profil: AkunViewModel.Profil,
     sedangSinkron: Boolean,
     dialogKeluar: Boolean,
+    tema: ModeTema,
+    onPilihTema: (ModeTema) -> Unit,
     onKembali: () -> Unit,
     onEditProfil: () -> Unit,
     onMintaKeluar: () -> Unit,
@@ -158,6 +168,11 @@ fun AccountSettingsScreen(
                     onClick = onEditProfil
                 )
             }
+
+            Spacer(Modifier.height(20.dp))
+
+            JudulBagian("Tampilan")
+            PilihanTema(terpilih = tema, onPilih = onPilihTema)
 
             Spacer(Modifier.height(28.dp))
 
@@ -308,6 +323,54 @@ private fun BarisInfo(ikon: ImageVector, label: String, nilai: String) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+@Composable
+private fun PilihanTema(terpilih: ModeTema, onPilih: (ModeTema) -> Unit) {
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.selectableGroup()) {
+            ModeTema.entries.forEachIndexed { nomor, mode ->
+                if (nomor > 0) Pemisah()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectable(
+                            selected = mode == terpilih,
+                            role = Role.RadioButton,
+                            onClick = { onPilih(mode) }
+                        )
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = when (mode) {
+                            ModeTema.IkutiPonsel -> Icons.Rounded.BrightnessAuto
+                            ModeTema.Terang -> Icons.Rounded.LightMode
+                            ModeTema.Gelap -> Icons.Rounded.DarkMode
+                        },
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.size(16.dp))
+                    Text(
+                        text = mode.label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    RadioButton(selected = mode == terpilih, onClick = null)
+                }
+            }
+        }
     }
 }
 

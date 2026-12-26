@@ -4,7 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.remember
@@ -32,7 +32,7 @@ import com.example.foodlink_mobile.utils.startActivityModal
  * Versi lama langsung startActivity tanpa try — di perangkat tanpa WhatsApp DAN
  * tanpa browser, itu ActivityNotFoundException yang menutup aplikasi.
  */
-class CustomerServiceActivity : ComponentActivity() {
+class CustomerServiceActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

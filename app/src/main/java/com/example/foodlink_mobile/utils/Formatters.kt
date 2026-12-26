@@ -6,6 +6,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * Formatter yang dibuat SEKALI dan dipakai ulang.
@@ -69,6 +70,23 @@ object Formatters {
 
     /** "4,7" — rata-rata bintang */
     fun rating(nilai: Double): String = "%.1f".format(Locale.US, nilai).replace('.', ',')
+
+    /** "350 m", "1,2 km", atau "14 km" */
+    fun jarak(meter: Float): String = when {
+        meter < 950 -> "${(meter / 50).roundToInt().coerceAtLeast(1) * 50} m"
+        meter < 9_950 -> "${rating(meter / 1000.0)} km"
+        else -> "${number((meter / 1000).roundToInt())} km"
+    }
+
+    /** "233 terjual" */
+    fun terjual(jumlah: Int): String = "${number(jumlah)} terjual"
+
+    /** "08.00 - 20.00", atau null bila mitranya belum mengisi jam buka. */
+    fun jamBuka(buka: String?, tutup: String?): String? =
+        if (buka.isNullOrBlank() || tutup.isNullOrBlank()) null else "${jam(buka)} - ${jam(tutup)}"
+
+    /** "08:00:00" menjadi "08.00" */
+    private fun jam(isi: String): String = isi.take(5).replace(':', '.')
 
     /** "23:59:05" — sisa waktu bayar */
     fun sisaWaktu(detik: Long): String {

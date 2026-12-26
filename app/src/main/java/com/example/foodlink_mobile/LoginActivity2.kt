@@ -3,7 +3,7 @@ package com.example.foodlink_mobile
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -27,7 +27,7 @@ import com.example.foodlink_mobile.utils.SessionManager
  *
  * YANG HILANG DENGAN SENGAJA: LoadingDialog yang memblokir seluruh layar.
  */
-class LoginActivity2 : ComponentActivity() {
+class LoginActivity2 : AppCompatActivity() {
 
     private val viewModel: AuthViewModel by viewModels()
 

@@ -7,10 +7,15 @@ import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.Produk
 import com.example.foodlink_mobile.ui.components.UiState
 import com.example.foodlink_mobile.ui.components.keUiState
+import com.example.foodlink_mobile.utils.LokasiPembeli
+import com.example.foodlink_mobile.utils.Resource
 import com.example.foodlink_mobile.utils.ambil
+import com.example.foodlink_mobile.utils.terdekatDulu
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Sumber data katalog: Flash Sale atau Donasi. */
@@ -29,25 +34,32 @@ class KatalogViewModel(app: Application) : AndroidViewModel(app) {
 
     private val api = ApiClient.instance
 
-    private val _state = MutableStateFlow<UiState<List<Produk>>>(UiState.Loading)
-    val state: StateFlow<UiState<List<Produk>>> = _state.asStateFlow()
+    /** null selama daftarnya sedang dimuat. */
+    private val jawaban = MutableStateFlow<Resource<List<Produk>>?>(null)
+
+    /** Produk dari toko terdekat tampil lebih dulu begitu posisi pembeli diketahui. */
+    val state: StateFlow<UiState<List<Produk>>> =
+        combine(jawaban, LokasiPembeli.titik) { jawaban, pembeli ->
+            when (jawaban) {
+                null -> UiState.Loading
+                is Resource.Error -> UiState.Error(jawaban.message)
+                is Resource.Success -> Resource.Success(jawaban.data.terdekatDulu(pembeli)).keUiState()
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, UiState.Loading)
 
     private var tipe: KatalogTipe = KatalogTipe.FlashSale
-    private var sudahDimuat = false
 
     fun muat(tipe: KatalogTipe, paksa: Boolean = false) {
         this.tipe = tipe
-        if (sudahDimuat && !paksa) return
+        if (jawaban.value is Resource.Success && !paksa) return
 
-        _state.value = UiState.Loading
-
+        jawaban.value = null
         viewModelScope.launch {
             val permintaan = when (tipe) {
                 KatalogTipe.FlashSale -> api.getFlashSaleProduk()
                 KatalogTipe.Donasi -> api.getDonationData()
             }
-            _state.value = permintaan.ambil().keUiState()
-            sudahDimuat = _state.value !is UiState.Error
+            jawaban.value = permintaan.ambil()
         }
     }
 

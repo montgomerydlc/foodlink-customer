@@ -33,7 +33,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,6 +45,7 @@ import com.example.foodlink_mobile.ui.components.UiState
 import com.example.foodlink_mobile.ui.components.barisMuatLagi
 import com.example.foodlink_mobile.ui.components.bouncyClickable
 import com.example.foodlink_mobile.ui.components.shimmerBrush
+import com.example.foodlink_mobile.ui.theme.NadaStatus
 import com.example.foodlink_mobile.utils.Formatters
 
 /**
@@ -221,21 +221,20 @@ private fun TransaksiCard(
 
 @Composable
 private fun StatusChip(status: String?) {
-    val (label, warna) = when (status) {
-        StatusPesanan.PENDING -> "BELUM DIBAYAR" to (Color(0xFFFFE0B2) to Color(0xFFF57C00))
-        StatusPesanan.PAID -> "SUDAH DIBAYAR" to (Color(0xFFBBDEFB) to Color(0xFF1976D2))
-        StatusPesanan.SIAP_DIAMBIL -> "SIAP DIAMBIL" to (Color(0xFFBBDEFB) to Color(0xFF1976D2))
-        StatusPesanan.SELESAI -> "SELESAI" to (Color(0xFFC8E6C9) to Color(0xFF388E3C))
-        StatusPesanan.BATAL -> "DIBATALKAN" to (Color(0xFFFFCDD2) to Color(0xFFD32F2F))
-        else -> status.orEmpty().uppercase() to (Color(0xFFE0E0E0) to Color(0xFF616161))
+    val (label, nada) = when (status) {
+        StatusPesanan.PENDING -> "BELUM DIBAYAR" to NadaStatus.Menunggu
+        StatusPesanan.PAID -> "SUDAH DIBAYAR" to NadaStatus.Info
+        StatusPesanan.SIAP_DIAMBIL -> "SIAP DIAMBIL" to NadaStatus.Info
+        StatusPesanan.SELESAI -> "SELESAI" to NadaStatus.Berhasil
+        StatusPesanan.BATAL -> "DIBATALKAN" to NadaStatus.Gagal
+        else -> status.orEmpty().uppercase() to NadaStatus.Netral
     }
-    val (bg, fg) = warna
 
-    Surface(shape = RoundedCornerShape(8.dp), color = bg) {
+    Surface(shape = RoundedCornerShape(8.dp), color = nada.latar) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = fg,
+            color = nada.teks,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
         )

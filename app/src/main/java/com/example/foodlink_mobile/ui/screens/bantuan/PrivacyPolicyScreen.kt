@@ -72,17 +72,27 @@ private val daftarPasal = listOf(
         "Penggunaan Data Pesanan",
         "Riwayat pesanan dipakai untuk menghitung poin dan menampilkan ulang transaksi. " +
             "Toko tempat Anda memesan melihat nama Anda dan isi pesanannya. Ulasan yang Anda " +
-            "kirim bisa dilihat pengguna lain. Data ini tidak dijual ke pihak ketiga."
+            "kirim bisa dilihat pengguna lain. Laporan Anda tentang toko atau produk hanya " +
+            "dibaca admin, dan nama Anda tidak diberitahukan ke tokonya. Data ini tidak dijual " +
+            "ke pihak ketiga."
     ),
     Pasal(
         "04",
-        "Layanan Pihak Ketiga",
-        "Pembayaran diproses oleh Midtrans. Pesan yang Anda kirim ke FoodLink AI diteruskan " +
-            "ke penyedia layanan AI untuk dijawab, jadi jangan menuliskan password atau data " +
-            "rahasia di sana."
+        "Lokasi",
+        "Bila Anda mengizinkan, lokasi ponsel dipakai untuk mengurutkan toko dari yang terdekat. " +
+            "Jaraknya dihitung di ponsel Anda sendiri. Lokasi Anda tidak dikirim ke server kami " +
+            "dan tidak disimpan. Izinnya bisa dicabut kapan saja di pengaturan ponsel."
     ),
     Pasal(
         "05",
+        "Layanan Pihak Ketiga",
+        "Pembayaran diproses oleh Midtrans. Notifikasi dapat dikirim lewat Firebase milik Google, " +
+            "dan petunjuk arah ke toko dibuka di Google Maps. Pesan yang Anda kirim ke FoodLink " +
+            "AI diteruskan ke penyedia layanan AI untuk dijawab, jadi jangan menuliskan password " +
+            "atau data rahasia di sana."
+    ),
+    Pasal(
+        "06",
         "Kendali Anda",
         "Anda bisa memperbarui profil dari Pengaturan Akun dan menghapus akun dari Keamanan " +
             "Akun. Setelah dihapus, data pribadi Anda hilang permanen, sedangkan catatan " +
@@ -173,7 +183,7 @@ private fun KepalaKebijakan() {
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Pembaruan terakhir: 24 Desember 2026",
+                    text = "Pembaruan terakhir: 26 Desember 2026",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

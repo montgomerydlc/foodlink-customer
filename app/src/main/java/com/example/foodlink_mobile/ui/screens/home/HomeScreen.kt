@@ -20,14 +20,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -41,24 +42,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.foodlink_mobile.R
+import com.example.foodlink_mobile.data.Slide
 import com.example.foodlink_mobile.ui.components.SmoothAsyncImage
 import com.example.foodlink_mobile.ui.components.bouncyClickable
 import com.example.foodlink_mobile.ui.components.pressScale
 import com.example.foodlink_mobile.ui.components.scaleOnlyClickable
 import com.example.foodlink_mobile.ui.dashboard.ProfilData
 import com.example.foodlink_mobile.ui.theme.Motion
-import com.example.foodlink_mobile.ui.theme.TextSecondary
 import com.example.foodlink_mobile.utils.Formatters
-import kotlin.math.absoluteValue
 
 /**
  * Aksi menu pintas di Home. Warna diambil dari layout lama agar identitas
@@ -68,7 +67,6 @@ private data class MenuAksi(
     val label: String,
     @DrawableRes val icon: Int,
     val tint: Color,
-    val container: Color,
     val aksi: (HomeActions) -> Unit
 )
 
@@ -80,17 +78,17 @@ data class HomeActions(
     val bukaVoucher: () -> Unit,
     val bukaPencarian: () -> Unit,
     val bukaProfil: () -> Unit,
-    val topUp: () -> Unit
+    val bukaNotifikasi: () -> Unit,
+    val topUp: () -> Unit,
+    val kunjungiToko: (mitraId: Int, nama: String?) -> Unit
 )
 
 private val menuItems = listOf(
-    MenuAksi("Flashsale", R.drawable.icons8_sale_72, Color(0xFF5CAB56), Color(0xFFE8F5E9)) { it.bukaFlashSale() },
-    MenuAksi("Gratis", R.drawable.icons8_saving_72, Color(0xFFFF9800), Color(0xFFFFF3E0)) { it.bukaDonasi() },
-    MenuAksi("Toko", R.drawable.icons8_shop_72, Color(0xFF2196F3), Color(0xFFE3F2FD)) { it.bukaToko() },
-    MenuAksi("Voucher", R.drawable.icons8_voucher_72, Color(0xFFE91E63), Color(0xFFFCE4EC)) { it.bukaVoucher() }
+    MenuAksi("Flashsale", R.drawable.icons8_sale_72, Color(0xFF5CAB56)) { it.bukaFlashSale() },
+    MenuAksi("Gratis", R.drawable.icons8_saving_72, Color(0xFFFF9800)) { it.bukaDonasi() },
+    MenuAksi("Toko", R.drawable.icons8_shop_72, Color(0xFF2196F3)) { it.bukaToko() },
+    MenuAksi("Voucher", R.drawable.icons8_voucher_72, Color(0xFFE91E63)) { it.bukaVoucher() }
 )
-
-private val bannerImages = listOf(R.drawable.banner, R.drawable.banner2, R.drawable.banner3)
 
 /**
  * Layar Home.
@@ -108,10 +106,15 @@ private val bannerImages = listOf(R.drawable.banner, R.drawable.banner2, R.drawa
  * #F5F5F5 milik activity_dashboard.xml — dua lapis warna solid penuh layar yang
  * digambar berurutan, dan yang bawah tidak pernah terlihat. Di sini hanya ada satu
  * lapis warna dari MaterialTheme.
+ *
+ * @param slider null selama masih dimuat
+ * @param adaNotifikasiBaru menampilkan titik di lonceng
  */
 @Composable
 fun HomeScreen(
     profil: ProfilData,
+    slider: List<Slide>?,
+    adaNotifikasiBaru: Boolean,
     actions: HomeActions,
     modifier: Modifier = Modifier
 ) {
@@ -122,7 +125,7 @@ fun HomeScreen(
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp)
     ) {
-        HeaderSection(profil = profil, actions = actions)
+        HeaderSection(profil = profil, adaNotifikasiBaru = adaNotifikasiBaru, actions = actions)
 
         Spacer(Modifier.height(20.dp))
 
@@ -140,18 +143,18 @@ fun HomeScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        PromoCarousel()
+        PromoCarousel(slider = slider, onKunjungiToko = actions.kunjungiToko)
     }
 }
 
 /**
- * Header: poster + search bar + avatar + kartu poin mengambang.
+ * Header: poster + search bar + lonceng + avatar + kartu poin mengambang.
  *
  * Kartu poin sengaja dibuat tumpang tindih dengan poster (offset negatif) —
  * kedalaman ini yang membuat layar terasa berlapis, bukan datar seperti sebelumnya.
  */
 @Composable
-private fun HeaderSection(profil: ProfilData, actions: HomeActions) {
+private fun HeaderSection(profil: ProfilData, adaNotifikasiBaru: Boolean, actions: HomeActions) {
     Box(modifier = Modifier.fillMaxWidth()) {
         Image(
             painter = painterResource(R.drawable.poster_3),
@@ -175,7 +178,9 @@ private fun HeaderSection(profil: ProfilData, actions: HomeActions) {
                     onClick = actions.bukaPencarian,
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
+                TombolLonceng(adaBaru = adaNotifikasiBaru, onClick = actions.bukaNotifikasi)
+                Spacer(Modifier.width(10.dp))
                 AvatarButton(foto = profil.foto, onClick = actions.bukaProfil)
             }
 
@@ -203,8 +208,8 @@ private fun SearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .height(45.dp)
             .bouncyClickable(scaleDown = 0.98f, onClick = onClick),
         shape = RoundedCornerShape(22.dp),
-        color = Color(0xFFF1F8E9),
-        shadowElevation = 2.dp
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 3.dp
     ) {
         Row(
             modifier = Modifier
@@ -222,10 +227,33 @@ private fun SearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
             Text(
                 text = "Cari makanan favoritmu...",
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary, // latarnya selalu terang, juga di mode gelap
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+@Composable
+private fun TombolLonceng(adaBaru: Boolean, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .size(45.dp)
+            .scaleOnlyClickable(scaleDown = 0.92f, onClick = onClick),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 3.dp
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            BadgedBox(badge = { if (adaBaru) Badge() }) {
+                Icon(
+                    imageVector = Icons.Rounded.Notifications,
+                    contentDescription = if (adaBaru) "Notifikasi, ada yang belum dibaca" else "Notifikasi",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
     }
 }
@@ -348,7 +376,8 @@ private fun MenuButton(item: MenuAksi, onClick: () -> Unit) {
                     onClick = onClick
                 ),
             shape = RoundedCornerShape(18.dp),
-            color = item.container,
+            // Tidak tembus pandang, karena bayangan di bawahnya akan ikut terlihat.
+            color = item.tint.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surface),
             shadowElevation = elevation
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -366,93 +395,5 @@ private fun MenuButton(item: MenuAksi, onClick: () -> Unit) {
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onBackground
         )
-    }
-}
-
-/**
- * Carousel promo.
- *
- * MASALAH LAMA (HomeFragment.kt:120-129): indikator titik diubah dengan
- * setCardBackgroundColor() — warna berganti seketika saat halaman baru "terpilih",
- * padahal jari user masih di tengah geseran. Terasa terputus dari gerakan.
- *
- * SEKARANG: indikator membaca pagerState.currentPageOffsetFraction, jadi lebarnya
- * bergerak MENGIKUTI jari secara real-time. Halaman juga mendapat efek parallax
- * ringan (skala + alpha berdasarkan jarak dari tengah) — persis pola yang membuat
- * carousel Telegram terasa berdimensi.
- */
-@Composable
-private fun PromoCarousel() {
-    val pagerState = rememberPagerState(pageCount = { bannerImages.size })
-
-    Column {
-        HorizontalPager(
-            state = pagerState,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp),
-            pageSpacing = 12.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp)
-        ) { page ->
-            // Jarak halaman ini dari posisi tengah: 0.0 = tepat di tengah,
-            // 1.0 = satu halaman penuh ke samping.
-            val offset = (
-                (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
-                ).absoluteValue.coerceIn(0f, 1f)
-
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        // Halaman samping sedikit mengecil & meredup.
-                        // graphicsLayer = tahap draw saja, jadi parallax ini tidak
-                        // menambah beban layout sama sekali meski berjalan tiap frame.
-                        val scale = 1f - (offset * 0.06f)
-                        scaleX = scale
-                        scaleY = scale
-                        alpha = 1f - (offset * 0.25f)
-                    }
-            ) {
-                Image(
-                    painter = painterResource(bannerImages[page]),
-                    contentDescription = "Promo ${page + 1}",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            repeat(bannerImages.size) { index ->
-                val distance = (
-                    (pagerState.currentPage - index) + pagerState.currentPageOffsetFraction
-                    ).absoluteValue.coerceIn(0f, 1f)
-
-                // Titik aktif memanjang jadi kapsul 20dp; yang lain tetap 8dp.
-                // Interpolasi mengikuti jari, bukan melompat saat halaman berganti.
-                val width = 8.dp + (20.dp - 8.dp) * (1f - distance)
-                val color = androidx.compose.ui.graphics.lerp(
-                    MaterialTheme.colorScheme.outline,
-                    MaterialTheme.colorScheme.primary,
-                    1f - distance
-                )
-
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .width(width)
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(color)
-                )
-            }
-        }
     }
 }

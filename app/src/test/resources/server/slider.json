@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "judul": "Selamat datang di FoodLink",
+    "deskripsi": "Makanan enak dengan harga hemat.",
+    "gambar": "http://contoh.test/storage/slider/a.jpg",
+    "mitra_id": null,
+    "nama_toko": null
+  },
+  {
+    "id": 2,
+    "judul": "Roti hangat setiap sore",
+    "deskripsi": "Diskon sampai 40%.\nAmbil sebelum jam 9 malam.",
+    "gambar": "http://contoh.test/storage/slider/b.jpg",
+    "mitra_id": 1,
+    "nama_toko": "Dapur Contoh"
+  }
+]

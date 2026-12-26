@@ -2,11 +2,8 @@ package com.example.foodlink_mobile.ui.screens.shoplist
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,8 +17,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -29,17 +25,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.foodlink_mobile.data.Mitra
 import com.example.foodlink_mobile.ui.components.*
-import com.example.foodlink_mobile.ui.theme.Motion
+import com.example.foodlink_mobile.ui.theme.WarningAmber
 import com.example.foodlink_mobile.utils.Formatters
+import com.example.foodlink_mobile.utils.Titik
 
 /**
- * Layar Daftar Toko — High-End, Responsive, & Smooth.
+ * Layar Daftar Toko, diurutkan dari yang terdekat.
+ *
+ * @param pembeli posisi pembeli, untuk menampilkan jarak tiap toko. null bila belum diketahui
+ * @param infoLokasi penjelasan yang tampil selama posisinya belum diketahui
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShopListScreen(
     state: UiState<List<Mitra>>,
     kueri: String,
+    pembeli: Titik?,
+    infoLokasi: InfoLokasi?,
     onKueriChange: (String) -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
@@ -52,24 +54,21 @@ fun ShopListScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = Color(0xFFF8F9FA),
+        containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Surface(
-                color = MaterialTheme.colorScheme.surface,
+                color = MaterialTheme.colorScheme.background,
                 shadowElevation = if (gridState.isScrolled()) 8.dp else 0.dp
             ) {
-                Column(modifier = Modifier.statusBarsPadding()) {
-                    FoodLinkTopBar(
-                        title = "Jelajahi Toko",
-                        onBackClick = onBack,
-                        scrolled = gridState.isScrolled()
-                    )
+                Column {
+                    FoodLinkTopBar(title = "Jelajahi Toko", onBackClick = onBack)
                     SearchField(
                         kueri = kueri,
                         onKueriChange = onKueriChange,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
                     )
+                    BannerLokasi(infoLokasi, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
                 }
             }
         }
@@ -89,22 +88,21 @@ fun ShopListScreen(
                 error = { msg -> PesanLayar(Icons.Rounded.CloudOff, msg, onRetry) },
                 empty = { PesanLayar(Icons.Rounded.Storefront, "Belum ada toko yang tersedia", onRetry) }
             ) { list ->
+                gridState.TetapDiAtas(list)
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 340.dp),
                     state = gridState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    itemsIndexed(items = list, key = { _, m -> m.id }) { index, mitra ->
+                    items(items = list, key = { it.id }) { mitra ->
                         MitraCard(
                             mitra = mitra,
+                            jarak = mitra.jarakDari(pembeli),
                             onClick = { onItemClick(mitra) },
-                            modifier = Modifier.animateItem(
-                                fadeInSpec = tween(500, delayMillis = index * 50),
-                                placementSpec = tween(400)
-                            )
+                            modifier = Modifier.animateItem(placementSpec = tween(400))
                         )
                     }
                 }
@@ -127,24 +125,22 @@ private fun SearchField(
         modifier = modifier.fillMaxWidth(),
         placeholder = { Text("Cari mitra kuliner...") },
         leadingIcon = {
-            Icon(Icons.Rounded.Search, contentDescription = null, tint = Color(0xFF5CAB56))
+            Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         },
         trailingIcon = {
-            if (kueri.isNotEmpty()) {
+            AnimatedVisibility(visible = kueri.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
                 IconButton(onClick = { onKueriChange("") }) {
-                    Icon(Icons.Rounded.Cancel, contentDescription = "Bersihkan", tint = Color.Gray)
+                    Icon(Icons.Rounded.Cancel, contentDescription = "Bersihkan")
                 }
             }
         },
         singleLine = true,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Color(0xFF5CAB56),
-            unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f),
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface
         )
     )
 }
@@ -152,120 +148,103 @@ private fun SearchField(
 @Composable
 private fun MitraCard(
     mitra: Mitra,
+    jarak: Float?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .bouncyClickable(scaleDown = 0.96f, onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            .bouncyClickable(scaleDown = 0.97f, onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(modifier = Modifier.size(90.dp)) {
-                SmoothAsyncImage(
-                    imageSource = mitra.foto,
-                    contentDescription = mitra.nama,
-                    modifier = Modifier.fillMaxSize(),
-                    shape = RoundedCornerShape(18.dp),
-                    ikonKosong = Icons.Rounded.Storefront
-                )
-                
-                // Overlay Gradient untuk nama jika di atas gambar (Opsional)
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.1f))
-                            ),
-                            shape = RoundedCornerShape(18.dp)
-                        )
-                )
-            }
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            SmoothAsyncImage(
+                imageSource = mitra.foto,
+                contentDescription = mitra.nama,
+                modifier = Modifier.size(84.dp),
+                shape = RoundedCornerShape(16.dp),
+                ikonKosong = Icons.Rounded.Storefront
+            )
 
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = mitra.nama,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF2D3436),
-                        maxLines = 1,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2, // Label jarak di sebelahnya memakan tempat.
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color(0xFFE8F5E9)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Rounded.Star, null, tint = Color(0xFFFFA000), modifier = Modifier.size(12.dp))
-                            Spacer(Modifier.width(2.dp))
-                            Text(
-                                // "Baru" selama belum ada pembeli yang mengulas.
-                                text = mitra.rating?.let { Formatters.rating(it) } ?: "Baru",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                    if (jarak != null) {
+                        Spacer(Modifier.width(8.dp))
+                        LabelJarak(jarak)
                     }
                 }
 
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.LocationOn, null, tint = Color(0xFF5CAB56), modifier = Modifier.size(14.dp))
+                    Icon(Icons.Rounded.Star, null, tint = WarningAmber, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = mitra.alamat ?: "Alamat belum diisi",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        // "Baru" selama belum ada pembeli yang mengulas.
+                        text = (mitra.rating?.let { "${Formatters.rating(it)} (${Formatters.number(mitra.jumlahUlasan)})" }
+                            ?: "Baru") + " · " + Formatters.terjual(mitra.terjual),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(4.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Rounded.Schedule, null, tint = Color.Gray, modifier = Modifier.size(12.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = if (mitra.jamBuka != null) "${mitra.jamBuka} - ${mitra.jamTutup}" else "Jam tidak tersedia",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.Gray
-                    )
-                    
-                    Spacer(Modifier.weight(1f))
-                    
-                    Text(
-                        "Lihat Menu",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF5CAB56),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Icon(Icons.Rounded.ChevronRight, null, tint = Color(0xFF5CAB56), modifier = Modifier.size(16.dp))
-                }
+                BarisIkon(Icons.Rounded.LocationOn, mitra.alamat ?: "Alamat belum diisi")
+                Formatters.jamBuka(mitra.jamBuka, mitra.jamTutup)?.let { BarisIkon(Icons.Rounded.Schedule, it) }
             }
+
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
         }
+    }
+}
+
+@Composable
+private fun LabelJarak(meter: Float) {
+    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+        Text(
+            text = Formatters.jarak(meter),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun BarisIkon(ikon: ImageVector, teks: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(ikon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = teks,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

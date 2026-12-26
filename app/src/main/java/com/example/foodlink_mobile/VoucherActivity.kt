@@ -5,7 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResult
@@ -23,7 +23,7 @@ import com.example.foodlink_mobile.utils.finishSmooth
  * - dari layar pembayaran ([intentPilih]): kodenya dikembalikan lewat [kodeTerpilih];
  * - dari beranda: toko pemilik voucher dibuka, dan kodenya dibawa sampai pembayaran.
  */
-class VoucherActivity : ComponentActivity(), PerluLogin {
+class VoucherActivity : AppCompatActivity(), PerluLogin {
 
     private val viewModel: VoucherListViewModel by viewModels()
 

@@ -1,6 +1,7 @@
 package com.example.foodlink_mobile.data
 
 import android.os.Parcelable
+import com.example.foodlink_mobile.utils.Berlokasi
 import com.google.gson.annotations.SerializedName
 import kotlinx.parcelize.Parcelize
 
@@ -21,8 +22,15 @@ data class Produk(
     @SerializedName("tipe_penawaran") val tipePenawaran: String?,
 
     @SerializedName("nama_toko") val namaToko: String?,
-    @SerializedName("mitra_id") val mitraId: Int
-) : Parcelable {
+    @SerializedName("mitra_id") val mitraId: Int,
+
+    /** Hanya dikirim di halaman detail produk. */
+    @SerializedName("kategori") val kategori: String? = null,
+    @SerializedName("terjual") val terjual: Int = 0,
+    /** Letak tokonya. */
+    @SerializedName("latitude") override val latitude: Double? = null,
+    @SerializedName("longitude") override val longitude: Double? = null
+) : Parcelable, Berlokasi {
 
     /** Harga yang ditagih server: harga diskon bila ada, kalau tidak harga normal. */
     val harga: Int

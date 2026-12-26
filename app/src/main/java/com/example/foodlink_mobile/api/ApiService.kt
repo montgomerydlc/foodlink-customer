@@ -8,10 +8,13 @@ import com.example.foodlink_mobile.data.CheckoutResponse
 import com.example.foodlink_mobile.data.DetailTransaksiResponse
 import com.example.foodlink_mobile.data.Halaman
 import com.example.foodlink_mobile.data.HitungResponse
+import com.example.foodlink_mobile.data.LaporanRequest
 import com.example.foodlink_mobile.data.Mitra
 import com.example.foodlink_mobile.data.MutasiPoin
 import com.example.foodlink_mobile.data.PesanResponse
 import com.example.foodlink_mobile.data.Produk
+import com.example.foodlink_mobile.data.Siaran
+import com.example.foodlink_mobile.data.Slide
 import com.example.foodlink_mobile.data.StatusPesananResponse
 import com.example.foodlink_mobile.data.TopUp
 import com.example.foodlink_mobile.data.TopUpRequest
@@ -84,10 +87,26 @@ interface ApiService {
         @Field("password") password: String
     ): Call<PesanResponse>
 
+    // --- BERANDA & NOTIFIKASI ---
+    // Isinya sama untuk semua pembeli dan disimpan sebentar di jaringan server. Jangan kirim token
+    // di sini: permintaan yang membawa token tidak dilayani dari simpanan itu.
+
+    @GET("api/slider")
+    fun getSlider(): Call<List<Slide>>
+
+    @GET("api/notifikasi")
+    fun getNotifikasi(): Call<List<Siaran>>
+
     // --- TOKO & PRODUK ---
 
     @GET("api/mitra")
     fun getMitra(@Header("Authorization") token: String): Call<List<Mitra>>
+
+    @GET("api/mitra/{id}")
+    fun getDetailMitra(
+        @Header("Authorization") token: String,
+        @Path("id") mitraId: Int
+    ): Call<Mitra>
 
     @GET("api/mitra/{id}/produk")
     fun getProdukByMitra(
@@ -107,6 +126,15 @@ interface ApiService {
 
     @GET("api/produk/donasi")
     fun getDonationData(): Call<List<Produk>>
+
+    @GET("api/produk/{id}")
+    fun getProduk(@Path("id") produkId: Int): Call<Produk>
+
+    @GET("api/produk/{id}/ulasan")
+    fun getUlasanProduk(@Path("id") produkId: Int, @Query("page") halaman: Int): Call<UlasanTokoResponse>
+
+    @POST("api/laporan")
+    fun laporkan(@Header("Authorization") token: String, @Body isi: LaporanRequest): Call<PesanResponse>
 
     @GET("api/vouchers")
     fun getVouchers(

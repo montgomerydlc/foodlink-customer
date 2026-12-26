@@ -3,7 +3,7 @@ package com.example.foodlink_mobile
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -15,7 +15,7 @@ import com.example.foodlink_mobile.ui.theme.FoodLinkTheme
 import com.example.foodlink_mobile.utils.finishSmooth
 
 /** Ulasan pembeli untuk sebuah toko. */
-class UlasanTokoActivity : ComponentActivity(), PerluLogin {
+class UlasanTokoActivity : AppCompatActivity(), PerluLogin {
 
     private val viewModel: UlasanTokoViewModel by viewModels()
 

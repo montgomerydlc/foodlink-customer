@@ -20,6 +20,7 @@ data class JumlahPerBintang(
     @SerializedName("jumlah") val jumlah: Int
 )
 
+/** Bentuknya sama untuk ulasan sebuah toko dan ulasan sebuah produk. */
 data class UlasanTokoResponse(
     @SerializedName("rating") val rating: Double?,
     @SerializedName("jumlah_ulasan") val jumlahUlasan: Int,

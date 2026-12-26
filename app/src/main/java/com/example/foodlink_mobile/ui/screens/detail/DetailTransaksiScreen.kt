@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,8 +93,6 @@ import com.example.foodlink_mobile.ui.screens.detail.DetailTransaksiViewModel.Pr
 import com.example.foodlink_mobile.ui.components.shimmerBrush
 import com.example.foodlink_mobile.ui.components.slideDownExit
 import com.example.foodlink_mobile.ui.components.slideUpEnter
-import com.example.foodlink_mobile.ui.theme.ErrorRed
-import com.example.foodlink_mobile.ui.theme.GreenPrimary
 import com.example.foodlink_mobile.ui.theme.Motion
 import com.example.foodlink_mobile.ui.theme.WarningAmber
 import com.example.foodlink_mobile.utils.Formatters
@@ -309,13 +308,17 @@ private data class TampilanStatus(
     val ikon: ImageVector
 )
 
+@Composable
 private fun tampilanStatus(status: String): TampilanStatus = when (status) {
     StatusPesanan.PAID, StatusPesanan.SIAP_DIAMBIL ->
-        TampilanStatus("PEMBAYARAN SUKSES", GreenPrimary, Icons.Rounded.CheckCircle)
-    StatusPesanan.SELESAI -> TampilanStatus("SELESAI", GreenPrimary, Icons.Rounded.CheckCircle)
+        TampilanStatus("PEMBAYARAN SUKSES", MaterialTheme.colorScheme.primary, Icons.Rounded.CheckCircle)
+    StatusPesanan.SELESAI ->
+        TampilanStatus("SELESAI", MaterialTheme.colorScheme.primary, Icons.Rounded.CheckCircle)
     StatusPesanan.PENDING -> TampilanStatus("MENUNGGU PEMBAYARAN", WarningAmber, Icons.Rounded.HourglassEmpty)
-    StatusPesanan.BATAL -> TampilanStatus("DIBATALKAN", ErrorRed, Icons.Rounded.Cancel)
-    else -> TampilanStatus(status.uppercase(), Color(0xFF757575), Icons.Rounded.AccessTime)
+    StatusPesanan.BATAL -> TampilanStatus("DIBATALKAN", MaterialTheme.colorScheme.error, Icons.Rounded.Cancel)
+    else -> TampilanStatus(
+        status.uppercase(), MaterialTheme.colorScheme.onSurfaceVariant, Icons.Rounded.AccessTime
+    )
 }
 
 @Composable
@@ -384,7 +387,8 @@ private fun KartuStatus(data: DetailTransaksiResponse) {
 
             when (data.status) {
                 StatusPesanan.PENDING -> KeteranganStatus(
-                    "Transaksi Anda belum lunas, silakan lunasi terlebih dahulu", ErrorRed
+                    "Transaksi Anda belum lunas, silakan lunasi terlebih dahulu",
+                    MaterialTheme.colorScheme.error
                 )
 
                 StatusPesanan.BATAL -> KeteranganStatus(
@@ -566,14 +570,14 @@ private fun KartuPending(
             TextButton(
                 onClick = onBatalkan,
                 enabled = proses == null && data.bisaDibatalkan,
-                colors = ButtonDefaults.textButtonColors(contentColor = ErrorRed),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (sedangBatalkan) {
                     CircularProgressIndicator(
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(16.dp),
-                        color = ErrorRed
+                        color = MaterialTheme.colorScheme.error
                     )
                     Spacer(Modifier.width(8.dp))
                 }
@@ -595,7 +599,11 @@ private fun PenghitungWaktu(hitungMundur: DetailTransaksiViewModel.HitungMundur?
     if (hitungMundur == null) return
 
     val warna by animateColorAsState(
-        targetValue = if (hitungMundur.mendesak) ErrorRed else Color(0xFFBF360C),
+        targetValue = when {
+            hitungMundur.mendesak -> MaterialTheme.colorScheme.error
+            isSystemInDarkTheme() -> WarningAmber
+            else -> Color(0xFFBF360C)
+        },
         animationSpec = Motion.fadeSpec(),
         label = "warnaCountdown"
     )
@@ -1016,7 +1024,7 @@ fun DialogGantiMetode(
                     Text(
                         text = "Poin tidak cukup (butuh ${Formatters.rupiah(totalBayar)})",
                         style = MaterialTheme.typography.bodySmall,
-                        color = ErrorRed
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
 
@@ -1098,7 +1106,7 @@ fun DialogKonfirmasi(
         confirmButton = {
             TextButton(
                 onClick = onYa,
-                colors = ButtonDefaults.textButtonColors(contentColor = ErrorRed)
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
             ) { Text(labelYa) }
         },
         dismissButton = {

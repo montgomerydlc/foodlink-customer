@@ -11,6 +11,8 @@ import com.example.foodlink_mobile.data.HitungResponse
 import com.example.foodlink_mobile.data.Mitra
 import com.example.foodlink_mobile.data.MutasiPoin
 import com.example.foodlink_mobile.data.Produk
+import com.example.foodlink_mobile.data.Siaran
+import com.example.foodlink_mobile.data.Slide
 import com.example.foodlink_mobile.data.StatusPesananResponse
 import com.example.foodlink_mobile.data.TopUp
 import com.example.foodlink_mobile.data.Transaksi
@@ -52,6 +54,35 @@ class KontrakServerTest {
         assertEquals("Dapur Contoh", toko.nama)
         assertEquals(5.0, toko.rating!!, 0.0)
         assertEquals(1, toko.jumlahUlasan)
+        assertEquals(11, toko.terjual)
+        assertEquals(listOf(-6.914744, 107.60981), listOf(toko.latitude, toko.longitude))
+        assertNull("Kategori hanya dikirim di halaman toko", toko.kategori)
+
+        val detail = bacaContoh<Mitra>("detail_toko")
+        assertEquals(toko, detail.copy(kategori = null))
+        assertEquals("Restoran", detail.kategori)
+        assertEquals("http://contoh.test/storage/mitra/header.jpg", detail.fotoHeader)
+        assertEquals("08:00", detail.jamBuka)
+    }
+
+    @Test
+    fun `toko dan produk dari server yang belum diperbarui`() {
+        val toko = baca<Mitra>("""{"mitra_id":1,"nama_mitra":"Dapur"}""")
+        assertNull(toko.latitude)
+        assertEquals(0, toko.terjual)
+        assertEquals(0, baca<Produk>("""{"produk_id":7,"nama_produk":"Nasi"}""").terjual)
+    }
+
+    @Test
+    fun `slider dan notifikasi`() {
+        val (resmi, mitra) = bacaContoh<List<Slide>>("slider")
+        assertNull(resmi.mitraId)
+        assertEquals("Dapur Contoh", mitra.namaToko)
+        assertEquals("http://contoh.test/storage/slider/b.jpg", mitra.gambar)
+
+        val kabar = bacaContoh<List<Siaran>>("notifikasi")
+        assertEquals(Siaran(1, "Roti tersisa sedikit", "Stok hari ini tinggal beberapa bungkus.", "Dapur Contoh", 1, "23 Des 2026, 16:30"), kabar.last())
+        assertNull(kabar.first().mitraId)
     }
 
     @Test
@@ -63,6 +94,11 @@ class KontrakServerTest {
 
         assertEquals(produk.getValue("Donat Hari Ini"), bacaContoh<List<Produk>>("donasi").single())
         assertTrue(bacaContoh<List<Produk>>("flashsale").all { it.tipePenawaran != "Donasi" })
+
+        val roti = produk.getValue("Roti Tawar Gandum")
+        assertEquals(8, roti.terjual)
+        assertEquals(roti, bacaContoh<Produk>("detail_produk").copy(kategori = null))
+        assertEquals(1, bacaContoh<UlasanTokoResponse>("ulasan_produk").ulasan!!.isi.size)
     }
 
     @Test
@@ -187,7 +223,7 @@ class KontrakServerTest {
     fun `alasan penolakan server sampai ke pengguna`() {
         val pesan = listOf(
             "login_salah", "daftar_ditolak", "stok_kurang", "batal_ditolak", "ulasan_ditolak",
-            "topup_ditolak", "chat_ditolak", "hapus_akun_ditolak", "sesi_berakhir"
+            "topup_ditolak", "chat_ditolak", "hapus_akun_ditolak", "sesi_berakhir", "laporan_ditolak"
         ).associateWith { PesanGalat.dariIsi(contoh(it)) }
 
         assertEquals("Email atau Password salah", pesan["login_salah"])

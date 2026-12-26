@@ -6,16 +6,22 @@ import androidx.lifecycle.viewModelScope
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.data.Mitra
 import com.example.foodlink_mobile.ui.components.UiState
+import com.example.foodlink_mobile.utils.LokasiPembeli
 import com.example.foodlink_mobile.utils.Resource
 import com.example.foodlink_mobile.utils.SessionManager
 import com.example.foodlink_mobile.utils.ambil
+import com.example.foodlink_mobile.utils.terdekatDulu
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * State layar Daftar Toko, termasuk pencarian.
+ * State layar Daftar Toko, termasuk pencarian dan urutannya: yang terdekat dari pembeli tampil lebih
+ * dulu begitu posisinya diketahui.
  *
  * FITUR YANG DULU MATI, SEKARANG HIDUP:
  * `etSearchShop` sudah ada di activity_shop_list.xml dan di-findViewById di
@@ -31,53 +37,40 @@ class ShopListViewModel(app: Application) : AndroidViewModel(app) {
     private val session = SessionManager(app.applicationContext)
     private val api = ApiClient.instance
 
-    private val semuaMitra = MutableStateFlow<List<Mitra>>(emptyList())
-
-    private val _state = MutableStateFlow<UiState<List<Mitra>>>(UiState.Loading)
-    val state: StateFlow<UiState<List<Mitra>>> = _state.asStateFlow()
+    /** null selama daftarnya sedang dimuat. */
+    private val jawaban = MutableStateFlow<Resource<List<Mitra>>?>(null)
 
     private val _kueri = MutableStateFlow("")
     val kueri: StateFlow<String> = _kueri.asStateFlow()
 
-    private var sudahDimuat = false
+    val state: StateFlow<UiState<List<Mitra>>> =
+        combine(jawaban, _kueri, LokasiPembeli.titik) { jawaban, kueri, pembeli ->
+            when (jawaban) {
+                null -> UiState.Loading
+                is Resource.Error -> UiState.Error(jawaban.message)
+                is Resource.Success -> saring(jawaban.data.terdekatDulu(pembeli), kueri.trim())
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, UiState.Loading)
 
     fun muat(paksa: Boolean = false) {
-        if (sudahDimuat && !paksa) return
+        if (jawaban.value is Resource.Success && !paksa) return
 
-        _state.value = UiState.Loading
-
-        viewModelScope.launch {
-            when (val hasil = api.getMitra(session.bearer()).ambil()) {
-                is Resource.Success -> {
-                    semuaMitra.value = hasil.data
-                    sudahDimuat = true
-                    terapkanFilter()
-                }
-
-                is Resource.Error -> _state.value = UiState.Error(hasil.message)
-            }
-        }
+        jawaban.value = null
+        viewModelScope.launch { jawaban.value = api.getMitra(session.bearer()).ambil() }
     }
 
     fun cari(teks: String) {
         _kueri.value = teks
-        if (sudahDimuat) terapkanFilter()
     }
 
-    private fun terapkanFilter() {
-        val q = _kueri.value.trim()
-        val hasil = if (q.isEmpty()) {
-            semuaMitra.value
-        } else {
-            semuaMitra.value.filter {
-                it.nama.contains(q, ignoreCase = true) ||
-                    it.alamat.orEmpty().contains(q, ignoreCase = true)
-            }
+    private fun saring(daftar: List<Mitra>, kueri: String): UiState<List<Mitra>> {
+        val cocok = daftar.filter {
+            kueri.isEmpty() || it.nama.contains(kueri, ignoreCase = true) ||
+                it.alamat.orEmpty().contains(kueri, ignoreCase = true)
         }
-
-        _state.value = when {
-            hasil.isNotEmpty() -> UiState.Success(hasil)
-            q.isNotEmpty() -> UiState.Error("Tidak ada toko yang cocok dengan \"$q\"")
+        return when {
+            cocok.isNotEmpty() -> UiState.Success(cocok)
+            kueri.isNotEmpty() -> UiState.Error("Tidak ada toko yang cocok dengan \"$kueri\"")
             else -> UiState.Empty
         }
     }

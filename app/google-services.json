@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "386473601861",
+    "project_id": "foodlink-digital-platform",
+    "storage_bucket": "foodlink-digital-platform.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:386473601861:android:d839ff00f5f2f04ef2ec2c",
+        "android_client_info": {
+          "package_name": "xyz.foodlinkmeal.customer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDIk7hAr5aAV3mWhu4Tkya0GFXkNmn21I4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

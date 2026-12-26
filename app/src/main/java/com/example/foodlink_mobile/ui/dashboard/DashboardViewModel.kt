@@ -5,7 +5,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.foodlink_mobile.api.ApiClient
 import com.example.foodlink_mobile.api.keluar
+import com.example.foodlink_mobile.data.Siaran
+import com.example.foodlink_mobile.data.Slide
 import com.example.foodlink_mobile.data.Transaksi
+import com.example.foodlink_mobile.notifikasi.CatatanNotifikasi
+import com.example.foodlink_mobile.notifikasi.Notifikasi
 import com.example.foodlink_mobile.ui.components.DaftarBerhalaman
 import com.example.foodlink_mobile.ui.components.IsiDaftar
 import com.example.foodlink_mobile.ui.components.UiState
@@ -58,6 +62,15 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     private val _profil = MutableStateFlow(profilTersimpan())
     val profil: StateFlow<ProfilData> = _profil.asStateFlow()
 
+    /** null selama belum pernah dimuat. Kosong bila belum diisi atau gagal dimuat. */
+    private val _slider = MutableStateFlow<List<Slide>?>(null)
+    val slider: StateFlow<List<Slide>?> = _slider.asStateFlow()
+
+    private val catatanNotifikasi = CatatanNotifikasi(app)
+    private var notifikasi: List<Siaran> = emptyList()
+    private val _adaNotifikasiBaru = MutableStateFlow(false)
+    val adaNotifikasiBaru: StateFlow<Boolean> = _adaNotifikasiBaru.asStateFlow()
+
     private val _pesan = MutableStateFlow<String?>(null)
     val pesan: StateFlow<String?> = _pesan.asStateFlow()
 
@@ -80,6 +93,8 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     /** Poin dan pesanan bisa berubah di layar lain, jadi keduanya disamakan setiap dashboard tampil. */
     fun saatTampil() {
         muatProfil()
+        muatSlider()
+        muatNotifikasi()
         if (riwayatPesanan.sudahDimuat) riwayatPesanan.muat()
     }
 
@@ -94,6 +109,32 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                 is Resource.Error -> _pesan.value = hasil.message
             }
         }
+    }
+
+    private fun muatSlider() {
+        viewModelScope.launch {
+            when (val hasil = api.getSlider().ambil()) {
+                is Resource.Success -> _slider.value = hasil.data
+                // Yang sudah tampil dibiarkan. Selain itu beranda memakai gambar bawaan aplikasi.
+                is Resource.Error -> if (_slider.value == null) _slider.value = emptyList()
+            }
+        }
+    }
+
+    private fun muatNotifikasi() {
+        // Halaman notifikasi mungkin baru saja ditutup, jadi titiknya hilang tanpa menunggu server.
+        perbaruiLonceng()
+        viewModelScope.launch {
+            val hasil = Notifikasi.periksa(getApplication())
+            if (hasil is Resource.Success) {
+                notifikasi = hasil.data
+                perbaruiLonceng()
+            }
+        }
+    }
+
+    private fun perbaruiLonceng() {
+        _adaNotifikasiBaru.value = catatanNotifikasi.belumDibaca(notifikasi).isNotEmpty()
     }
 
     /** Dipanggil setiap tab Riwayat dibuka. */

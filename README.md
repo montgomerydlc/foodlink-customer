@@ -43,9 +43,29 @@ GitHub Actions menjalankan tes, lint, dan build di setiap push.
   Client key dan modenya dikirim server. Kalau mode server berbeda dengan SDK-nya, halaman bayar
   dibuka di browser (`utils/PembukaMidtrans.kt`).
 
+## Notifikasi
+
+Isinya ditulis superadmin, admin, dan mitra di web, lalu diambil dari `GET /api/notifikasi`
+(`notifikasi/Notifikasi.kt`). Ada dua cara sampai ke ponsel:
+
+- **Tanpa Firebase**: diperiksa setiap 15 menit, jarak terpendek yang diizinkan Android. Ponsel yang
+  sedang menghemat baterai bisa menundanya lebih lama.
+- **Dengan Firebase**: sampai saat itu juga. Buat project di Firebase, daftarkan aplikasi Android
+  dengan nama paket `xyz.foodlinkmeal.customer`, lalu simpan `google-services.json`-nya di folder
+  `app/`. Server juga perlu `FIREBASE_CREDENTIALS`; lihat `.env.example` di `foodlink-web`.
+
+Build berjalan dengan atau tanpa `google-services.json`.
+
+## Lokasi
+
+Toko dan produk diurutkan dari yang terdekat. Jaraknya dihitung di ponsel (`utils/Lokasi.kt`), jadi
+lokasi pembeli tidak pernah dikirim ke server. Toko yang mitranya belum mengisi titik di peta tampil
+paling bawah tanpa jarak.
+
 ## Merilis
 
 1. Naikkan `versionCode` dan `versionName` di `app/build.gradle.kts`.
-2. Pastikan versi `foodlink-web` yang dibutuhkan sudah terpasang di server.
+2. Pastikan versi `foodlink-web` yang dibutuhkan sudah terpasang di server dan migrasinya sudah
+   dijalankan.
 3. Di Android Studio: **Build > Generate Signed App Bundle**. Simpan keystore di luar repo dan buat
    cadangannya; aplikasi di Play Store hanya bisa diperbarui dengan kunci yang sama.

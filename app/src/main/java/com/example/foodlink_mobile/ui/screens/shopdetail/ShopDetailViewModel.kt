@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.foodlink_mobile.api.ApiClient
+import com.example.foodlink_mobile.data.Mitra
 import com.example.foodlink_mobile.data.Produk
 import com.example.foodlink_mobile.ui.components.UiState
 import com.example.foodlink_mobile.ui.components.keUiState
@@ -33,6 +34,10 @@ class ShopDetailViewModel(app: Application) : AndroidViewModel(app) {
     private val session = SessionManager(app.applicationContext)
     private val api = ApiClient.instance
 
+    /** null selama dimuat. */
+    private val _toko = MutableStateFlow<Resource<Mitra>?>(null)
+    val toko: StateFlow<Resource<Mitra>?> = _toko.asStateFlow()
+
     private val _produk = MutableStateFlow<UiState<List<Produk>>>(UiState.Loading)
     val produk: StateFlow<UiState<List<Produk>>> = _produk.asStateFlow()
 
@@ -45,6 +50,13 @@ class ShopDetailViewModel(app: Application) : AndroidViewModel(app) {
 
     private var mitraId: Int = 0
     private var sudahDimuat = false
+
+    /** Produk yang dipilih pembeli di katalog. Masuk keranjang begitu daftarnya datang. */
+    private var titipan: Int? = null
+
+    fun titip(produkId: Int) {
+        titipan = produkId
+    }
 
     fun muatUlang() = muat(mitraId, paksa = true)
 
@@ -60,6 +72,12 @@ class ShopDetailViewModel(app: Application) : AndroidViewModel(app) {
         // Daftar yang sudah tampil dibiarkan sampai yang baru datang.
         val sudahAda = _produk.value is UiState.Success
         if (!sudahAda) _produk.value = UiState.Loading
+        if (_toko.value is Resource.Error) _toko.value = null
+
+        viewModelScope.launch {
+            val hasil = api.getDetailMitra(session.bearer(), mitraId).ambil()
+            if (hasil is Resource.Success || _toko.value !is Resource.Success) _toko.value = hasil
+        }
 
         viewModelScope.launch {
             val hasil = api.getProdukByMitra(session.bearer(), mitraId).ambil()
@@ -71,6 +89,7 @@ class ShopDetailViewModel(app: Application) : AndroidViewModel(app) {
             if (hasil is Resource.Success) {
                 sudahDimuat = true
                 sesuaikanKeranjang(hasil.data)
+                masukkanTitipan(hasil.data)
             }
         }
     }
@@ -87,6 +106,15 @@ class ShopDetailViewModel(app: Application) : AndroidViewModel(app) {
             _qty.value = baru
             _pesan.value = "Keranjang disesuaikan dengan stok terbaru"
         }
+    }
+
+    private fun masukkanTitipan(terbaru: List<Produk>) {
+        val produk = terbaru.find { it.produkId == titipan }
+        titipan = null
+        if (produk == null || produk.stok <= 0 || produk.produkId in _qty.value) return
+
+        setQty(produk, 1)
+        _pesan.value = "${produk.namaProduk} sudah masuk keranjang"
     }
 
     fun kosongkanKeranjang() {

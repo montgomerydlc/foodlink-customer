@@ -54,6 +54,7 @@ import com.example.foodlink_mobile.ui.components.UiState
 import com.example.foodlink_mobile.ui.components.barisMuatLagi
 import com.example.foodlink_mobile.ui.screens.auth.KolomIsian
 import com.example.foodlink_mobile.ui.screens.auth.TombolUtama
+import com.example.foodlink_mobile.ui.theme.NadaStatus
 import com.example.foodlink_mobile.utils.Formatters
 
 private val PILIHAN_JUMLAH = listOf(10_000, 20_000, 50_000, 100_000, 200_000, 500_000)
@@ -275,7 +276,7 @@ private fun BarisTopUp(topUp: TopUp, onBayar: () -> Unit, onCekStatus: () -> Uni
                 else -> "Gagal"
             },
             warnaKanan = when {
-                topUp.menunggu -> Color(0xFFF57C00)
+                topUp.menunggu -> NadaStatus.Menunggu.teks
                 topUp.berhasil -> MaterialTheme.colorScheme.primary
                 else -> MaterialTheme.colorScheme.error
             }

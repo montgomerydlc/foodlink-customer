@@ -1,7 +1,7 @@
 package com.example.foodlink_mobile
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -15,7 +15,7 @@ import com.example.foodlink_mobile.utils.PembukaMidtrans
 import com.example.foodlink_mobile.utils.finishSmooth
 
 /** Top up Foodlink Points dan riwayat keluar masuknya. */
-class TopUpActivity : ComponentActivity(), PerluLogin {
+class TopUpActivity : AppCompatActivity(), PerluLogin {
 
     private val viewModel: TopUpViewModel by viewModels()
     private val midtrans = PembukaMidtrans(this)

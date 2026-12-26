@@ -2,7 +2,7 @@ package com.example.foodlink_mobile
 
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -23,7 +23,7 @@ import com.example.foodlink_mobile.utils.finishSmooth
  * - Form diisi dari session saat dibuka.
  * - Setelah sukses: session diperbarui, pesan tampil, layar ditutup.
  */
-class EditProfileActivity : ComponentActivity(), PerluLogin {
+class EditProfileActivity : AppCompatActivity(), PerluLogin {
 
     private val viewModel: AkunViewModel by viewModels()
 

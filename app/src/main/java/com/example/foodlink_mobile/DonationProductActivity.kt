@@ -1,13 +1,11 @@
 package com.example.foodlink_mobile
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.foodlink_mobile.ui.screens.katalog.KatalogScreen
+import com.example.foodlink_mobile.ui.screens.katalog.Katalog
 import com.example.foodlink_mobile.ui.screens.katalog.KatalogTipe
 import com.example.foodlink_mobile.ui.screens.katalog.KatalogViewModel
 import com.example.foodlink_mobile.ui.theme.FoodLinkTheme
@@ -16,10 +14,10 @@ import com.example.foodlink_mobile.utils.finishSmooth
 /**
  * Produk Donasi — sekarang layar Compose.
  *
- * Memakai KatalogScreen dan KatalogViewModel yang sama dengan Flash Sale;
+ * Memakai Katalog dan KatalogViewModel yang sama dengan Flash Sale;
  * hanya tipe sumber datanya yang berbeda.
  */
-class DonationProductActivity : ComponentActivity(), PerluLogin {
+class DonationProductActivity : AppCompatActivity(), PerluLogin {
 
     private val viewModel: KatalogViewModel by viewModels()
 
@@ -31,16 +29,17 @@ class DonationProductActivity : ComponentActivity(), PerluLogin {
 
         setContent {
             FoodLinkTheme {
-                val state by viewModel.state.collectAsStateWithLifecycle()
-
-                KatalogScreen(
+                Katalog(
+                    viewModel = viewModel,
                     judul = "Produk Gratis",
-                    state = state,
                     pesanKosong = "Belum ada produk Gratis",
                     onBack = { finishSmooth() },
-                    onRetry = { viewModel.muatUlang() },
-                    onItemClick = { produk ->
-                        startActivity(ShopDetailActivity.intent(this, produk.mitraId, produk.namaToko))
+                    onBeli = { produk ->
+                        startActivity(
+                            ShopDetailActivity.intent(
+                                this, produk.mitraId, produk.namaToko, produkId = produk.produkId
+                            )
+                        )
                     }
                 )
             }

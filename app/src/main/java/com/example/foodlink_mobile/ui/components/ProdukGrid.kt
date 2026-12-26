@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -24,12 +26,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.foodlink_mobile.data.Produk
+import com.example.foodlink_mobile.utils.Titik
 
 /**
  * Grid produk 2 kolom dengan state loading/kosong/error yang teranimasi.
@@ -57,9 +61,7 @@ fun ProdukGrid(
     gridState: LazyGridState = rememberLazyGridState(),
     contentPadding: PaddingValues = PaddingValues(16.dp),
     pesanKosong: String = "Belum ada produk di sini",
-    qtyOf: ((Produk) -> Int)? = null,
-    onQtyChange: ((Produk, Int) -> Unit)? = null,
-    onStokHabis: (() -> Unit)? = null
+    pembeli: Titik? = null
 ) {
     StateContent(
         state = state,
@@ -68,24 +70,13 @@ fun ProdukGrid(
         error = { msg -> PesanLayar(Icons.Rounded.CloudOff, msg, onRetry) },
         empty = { PesanLayar(Icons.Rounded.Inventory2, pesanKosong, onRetry) }
     ) { list ->
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            state = gridState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(
-                items = list,
-                key = { it.produkId }
-            ) { produk ->
+        gridState.TetapDiAtas(list)
+        GridDuaKolom(gridState, contentPadding) {
+            items(items = list, key = { it.produkId }) { produk ->
                 ProdukCard(
                     produk = produk,
+                    jarak = produk.jarakDari(pembeli),
                     onClick = { onItemClick(produk) },
-                    qty = qtyOf?.invoke(produk),
-                    onQtyChange = onQtyChange?.let { ubah -> { baru -> ubah(produk, baru) } },
-                    onStokHabis = onStokHabis,
                     // animateItem: item yang hilang menyusut keluar dan sisanya
                     // bergeser mengisi tempatnya. Ini yang dulu tidak mungkin
                     // dilakukan karena notifyDataSetChanged mematikan animasi item.
@@ -93,6 +84,82 @@ fun ProdukGrid(
                 )
             }
         }
+    }
+}
+
+/**
+ * Produk sebuah toko di bawah kepala tokonya. Kepalanya ikut tergulir, dan tetap tampil walau
+ * produknya masih dimuat, kosong, atau gagal dimuat.
+ */
+@Composable
+fun ProdukGridToko(
+    state: UiState<List<Produk>>,
+    onRetry: () -> Unit,
+    onItemClick: (Produk) -> Unit,
+    qtyOf: (Produk) -> Int,
+    onQtyChange: (Produk, Int) -> Unit,
+    onStokHabis: () -> Unit,
+    pesanKosong: String,
+    modifier: Modifier = Modifier,
+    gridState: LazyGridState = rememberLazyGridState(),
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+    kepala: @Composable () -> Unit
+) {
+    GridDuaKolom(gridState, contentPadding, modifier) {
+        item(key = "kepala", span = { GridItemSpan(maxLineSpan) }) { kepala() }
+
+        when (state) {
+            // Kilaunya di dalam kartu: di luar sini ia menggambar ulang grid terus-menerus,
+            // juga setelah produknya tampil.
+            is UiState.Loading -> items(4) { ProdukCardSkeleton(shimmerBrush()) }
+
+            is UiState.Error -> item(key = "galat", span = { GridItemSpan(maxLineSpan) }) {
+                PesanLayar(Icons.Rounded.CloudOff, state.message, onRetry)
+            }
+
+            is UiState.Empty -> item(key = "kosong", span = { GridItemSpan(maxLineSpan) }) {
+                PesanLayar(Icons.Rounded.Inventory2, pesanKosong, onRetry)
+            }
+
+            is UiState.Success -> items(items = state.data, key = { it.produkId }) { produk ->
+                ProdukCard(
+                    produk = produk,
+                    onClick = { onItemClick(produk) },
+                    qty = qtyOf(produk),
+                    onQtyChange = { baru -> onQtyChange(produk, baru) },
+                    onStokHabis = onStokHabis,
+                    modifier = Modifier.animateItem()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GridDuaKolom(
+    gridState: LazyGridState,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    isi: LazyGridScope.() -> Unit
+) = LazyVerticalGrid(
+    columns = GridCells.Fixed(2),
+    state = gridState,
+    modifier = modifier.fillMaxSize(),
+    contentPadding = contentPadding,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+    content = isi
+)
+
+/**
+ * Grid mengikuti baris teratasnya ke tempat barunya saat urutan [daftar] berubah, misalnya setelah
+ * lokasi pembeli ketemu. Selama pengguna belum menggulir, yang harus terlihat adalah awal daftar.
+ */
+@Composable
+fun LazyGridState.TetapDiAtas(daftar: List<*>) {
+    DisposableEffect(daftar) {
+        if (firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0) requestScrollToItem(0)
+        onDispose { }
     }
 }
 

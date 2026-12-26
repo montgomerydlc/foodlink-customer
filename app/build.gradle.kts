@@ -7,6 +7,10 @@ plugins {
     id("kotlin-parcelize") // <--- TAMBAHAN PENTING (Agar @Parcelize bisa jalan)
 }
 
+// Push Firebase menyala begitu app/google-services.json ditaruh. Tanpa berkas itu aplikasinya tetap
+// bisa dibuat, dan notifikasinya diambil lewat pemeriksaan berkala (notifikasi/Notifikasi.kt).
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 // Build release selalu memakai server asli. Build debug bisa diarahkan ke server lain,
 // misalnya laptop sendiri, dengan menulis baris ini di local.properties:
 //   foodlink.baseUrl=http://10.0.2.2:8000/
@@ -27,8 +31,8 @@ android {
         minSdk = 24
         // Sejak 31 Agustus 2026 Play Store menolak versi baru dengan target di bawah 36.
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -84,6 +88,7 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.work.testing)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 
@@ -110,6 +115,10 @@ dependencies {
 
     // Coil: image loader dengan crossfade bawaan (menggantikan Glide secara bertahap)
     implementation(libs.coil.compose)
+
+    // Notifikasi: pemeriksaan berkala, dan push bila Firebase sudah disiapkan
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.firebase.messaging)
 
     // Lottie: slot animasi JSON. Aktif begitu file .json ditaruh di res/raw
     implementation(libs.lottie.compose)

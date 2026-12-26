@@ -1,7 +1,7 @@
 package com.example.foodlink_mobile
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -20,7 +20,7 @@ import com.example.foodlink_mobile.utils.finishSmooth
  * setiap rotasi). Request yang sedang berjalan ikut dibatalkan otomatis
  * oleh viewModelScope saat layar ditutup.
  */
-class AiChatActivity : ComponentActivity(), PerluLogin {
+class AiChatActivity : AppCompatActivity(), PerluLogin {
 
     private val viewModel: AiChatViewModel by viewModels()
 

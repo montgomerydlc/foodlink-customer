@@ -1,0 +1,19 @@
+{
+  "mitra_id": 1,
+  "nama_mitra": "Dapur Contoh",
+  "alamat": "Jl. Contoh No. 1, Bandung",
+  "latitude": -6.914744,
+  "longitude": 107.60981,
+  "deskripsi": "Toko contoh untuk mencoba FoodLink.",
+  "telepon": "081200000002",
+  "jam_buka": "08:00",
+  "jam_tutup": "21:00",
+  "status_verifikasi": "Verified",
+  "logo_mitra": "http://contoh.test/storage/mitra/logo.jpg",
+  "foto_header": "http://contoh.test/storage/mitra/header.jpg",
+  "rating": 5,
+  "jumlah_ulasan": 1,
+  "terjual": 11,
+  "created_at": "2026-12-24 02:21:39",
+  "kategori": "Restoran"
+}

@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,7 +27,7 @@ import com.example.foodlink_mobile.utils.finishSmooth
  * Detail pesanan. Semua pembayaran Midtrans dibuka dari layar ini, termasuk yang baru saja
  * checkout: pesanannya sudah tersimpan di server, jadi menutup halaman bayar tidak menghilangkannya.
  */
-class DetailTransaksiActivity : ComponentActivity(), PerluLogin {
+class DetailTransaksiActivity : AppCompatActivity(), PerluLogin {
 
     private val viewModel: DetailTransaksiViewModel by viewModels()
     private val midtrans = PembukaMidtrans(this)
